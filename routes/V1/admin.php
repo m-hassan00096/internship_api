@@ -2,8 +2,11 @@
 
 use App\Enums\UserScope;
 use App\Http\Controllers\Api\V1\Admin\CategoryController;
+use App\Http\Controllers\Api\V1\Admin\ContactInfoController;
+use App\Http\Controllers\Api\V1\Admin\FaqController;
 use App\Http\Controllers\Api\V1\Admin\LoginController;
 use App\Http\Controllers\Api\V1\Admin\LogoutController;
+use App\Http\Controllers\Api\V1\Admin\PageController;
 use App\Http\Controllers\Api\V1\Admin\PromotionController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController;
 use App\Http\Controllers\Api\V1\Admin\ShowroomContractController;
@@ -151,5 +154,35 @@ Route::prefix('admin')->group(function (): void {
             Route::put('/pricing/update', [PromotionController::class, 'updatePricing'])->name('pricing.update');
             Route::get('/{id}', [PromotionController::class, 'show'])->whereNumber('id')->name('show');
             Route::patch('/{id}/status', [PromotionController::class, 'updateStatus'])->whereNumber('id')->name('update-status');
+        });
+
+    Route::prefix('cms/faqs')
+        ->middleware(['auth:web', 'scope:admin'])
+        ->name('admin.cms.faqs.')
+        ->group(function (): void {
+            Route::get('/', [FaqController::class, 'index'])->name('index');
+            Route::get('/categories', [FaqController::class, 'categories'])->name('categories');
+            Route::post('/store', [FaqController::class, 'store'])->name('store');
+            Route::get('/{id}', [FaqController::class, 'show'])->whereNumber('id')->name('show');
+            Route::put('/update/{id}', [FaqController::class, 'update'])->whereNumber('id')->name('update');
+            Route::patch('/status/{id}', [FaqController::class, 'updateStatus'])->whereNumber('id')->name('update-status');
+        });
+
+    Route::prefix('cms/contact-info')
+        ->middleware(['auth:web', 'scope:admin'])
+        ->name('admin.cms.contact-info.')
+        ->group(function (): void {
+            Route::get('/', [ContactInfoController::class, 'show'])->name('show');
+            Route::put('/update', [ContactInfoController::class, 'update'])->name('update');
+        });
+
+    Route::prefix('cms/pages')
+        ->middleware(['auth:web', 'scope:admin'])
+        ->name('admin.cms.pages.')
+        ->group(function (): void {
+            Route::get('/', [PageController::class, 'index'])->name('index');
+            Route::get('/{slug}', [PageController::class, 'show'])->name('show');
+            Route::put('/update/{slug}', [PageController::class, 'update'])->name('update');
+            Route::patch('/status/{slug}', [PageController::class, 'updateStatus'])->name('update-status');
         });
 });
