@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\UserScope;
+use App\Http\Controllers\Api\V1\Admin\AdminRolePermissionController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController;
 use App\Http\Controllers\Api\V1\Admin\ContactInfoController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\FaqController;
 use App\Http\Controllers\Api\V1\Admin\LoginController;
 use App\Http\Controllers\Api\V1\Admin\LogoutController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Api\V1\Admin\ShowroomController;
 use App\Http\Controllers\Api\V1\Admin\ShowroomPackageController;
 use App\Http\Controllers\Api\V1\Admin\ShowroomRoomController;
 use App\Http\Controllers\Api\V1\Admin\ShowroomVerificationController;
+use App\Http\Controllers\Api\V1\Admin\StaffController;
 use App\Http\Controllers\Api\V1\Admin\TagController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\Admin\VendorRegistrationController;
@@ -42,28 +45,27 @@ Route::prefix('admin')->group(function (): void {
             ->name('logout');
     });
 
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->middleware(['auth:web', 'scope:admin'])
+        ->name('admin.dashboard');
+
     Route::prefix('vendor-registrations')
         ->middleware(['auth:web', 'scope:admin'])
         ->name('admin.vendor-registrations.')
         ->group(function (): void {
             Route::get('/', [VendorRegistrationController::class, 'index'])
-                ->middleware('permission:view vendor registrations')
                 ->name('index');
 
             Route::get('/{id}', [VendorRegistrationController::class, 'show'])
-                ->middleware('permission:view vendor registrations')
                 ->name('show');
 
             Route::patch('/{id}/status', [VendorRegistrationController::class, 'changeStatus'])
-                ->middleware('permission:update vendor registration status')
                 ->name('change-status');
 
             Route::post('/{id}/approve', [VendorRegistrationController::class, 'approve'])
-                ->middleware('permission:approve vendor registrations')
                 ->name('approve');
 
             Route::post('/{id}/reject', [VendorRegistrationController::class, 'reject'])
-                ->middleware('permission:reject vendor registrations')
                 ->name('reject');
         });
 
@@ -107,6 +109,26 @@ Route::prefix('admin')->group(function (): void {
                 Route::post('/{id}', [ShowroomVerificationController::class, 'manage'])
                     ->name('verification');
             });
+        });
+
+    Route::prefix('staff')
+        ->middleware(['auth:web', 'scope:admin'])
+        ->name('admin.staff.')
+        ->group(function (): void {
+            Route::get('/', [StaffController::class, 'index'])->name('index');
+            Route::get('/roles', [StaffController::class, 'roles'])->name('roles');
+            Route::post('/', [StaffController::class, 'store'])->name('store');
+            Route::get('/{id}', [StaffController::class, 'show'])->whereNumber('id')->name('show');
+            Route::put('/{id}', [StaffController::class, 'update'])->whereNumber('id')->name('update');
+            Route::delete('/{id}', [StaffController::class, 'destroy'])->whereNumber('id')->name('destroy');
+        });
+
+    Route::prefix('roles')
+        ->middleware(['auth:web', 'scope:admin'])
+        ->name('admin.roles.')
+        ->group(function (): void {
+            Route::get('/{role}/permissions', [AdminRolePermissionController::class, 'show'])->name('permissions.show');
+            Route::put('/{role}/permissions', [AdminRolePermissionController::class, 'update'])->name('permissions.update');
         });
 
     Route::prefix('users')

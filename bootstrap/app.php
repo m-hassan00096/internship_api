@@ -81,8 +81,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
+                $message = $e->getMessage();
+                if (empty($message) || str_starts_with($message, 'No query results for model')) {
+                    $message = app()->getLocale() === 'ar' ? 'العنصر المطلوب غير موجود.' : 'Resource not found.';
+                }
+
                 return ApiResponse::error(
-                    $e->getMessage() ?: 'Not found.',
+                    $message,
                     HttpStatusCode::NOT_FOUND
                 );
             }

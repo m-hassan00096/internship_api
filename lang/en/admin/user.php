@@ -14,8 +14,15 @@ return [
     ],
     'messages' => [
         'status_updated' => 'User status updated successfully.',
+        'created' => 'Admin staff member created successfully.',
+        'updated' => 'Admin staff member updated successfully.',
+        'deleted' => 'Admin staff member deleted successfully.',
     ],
     'errors' => [
         'user_not_found' => 'User not found or is not an application client.',
+        'cannot_block_self' => 'You cannot block your own account.',
+        'cannot_delete_self' => 'You cannot delete your own account.',
+        'cannot_change_last_super_admin' => 'Cannot change role of the only Super Admin.',
+        'cannot_delete_last_super_admin' => 'Cannot delete the only Super Admin.',
     ],
 ];

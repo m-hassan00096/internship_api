@@ -235,7 +235,7 @@ class AdminVendorRegistrationTest extends TestCase
         Mail::fake();
         $this->seed(RoleAndPermissionSeeder::class);
 
-        $admin = User::where('email', 'admin1@example.com')->firstOrFail();
+        $admin = User::where('email', 'admin@baytfolio.com')->firstOrFail();
         $type = BusinessType::factory()->create();
 
         $registration = VendorRegistration::factory()->underReview()->create([
@@ -447,7 +447,7 @@ class AdminVendorRegistrationTest extends TestCase
     public function test_admin_change_status_is_idempotent_and_does_not_duplicate_history(): void
     {
         $this->seed(RoleAndPermissionSeeder::class);
-        $admin = User::where('email', 'admin1@example.com')->firstOrFail();
+        $admin = User::where('email', 'admin@baytfolio.com')->firstOrFail();
 
         $registration = VendorRegistration::factory()->underReview()->create();
         $this->assertEquals(0, $registration->histories()->count());
@@ -485,7 +485,7 @@ class AdminVendorRegistrationTest extends TestCase
     public function test_admin_api_errors_and_localized_validation_attributes_follow_standard_format(): void
     {
         $this->seed(RoleAndPermissionSeeder::class);
-        $admin = User::where('email', 'admin1@example.com')->firstOrFail();
+        $admin = User::where('email', 'admin@baytfolio.com')->firstOrFail();
 
         setPermissionsTeamId(1);
         $adminSupport = User::factory()->create(['role' => UserScope::ADMIN]);

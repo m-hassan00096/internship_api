@@ -25,6 +25,8 @@ class LoginController extends Controller
             UserScope::ADMIN
         );
 
+        $user->forceFill(['last_login_at' => now()])->save();
+
         $request->session()->regenerate();
 
         setPermissionsTeamId(1);
