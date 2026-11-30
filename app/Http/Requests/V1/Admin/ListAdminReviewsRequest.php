@@ -15,9 +15,9 @@ class ListAdminReviewsRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'perPage' => $this->input('perPage', $this->input('per_page', 10)),
-            'sortBy' => $this->input('sortBy', $this->input('sort_by', 'latest')),
-            'targetType' => $this->input('targetType', $this->input('target_type', $this->input('type'))),
+            'perPage' => $this->input('perPage', 10),
+            'sortBy' => $this->input('sortBy', 'latest'),
+            'targetType' => $this->input('targetType', $this->input('type')),
             'rating' => $this->input('rating'),
         ]);
     }

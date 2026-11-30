@@ -274,9 +274,9 @@ class VendorPromotionTest extends TestCase
         ]);
 
         $payload = [
-            'promotable_type' => 'package',
-            'promotable_id' => $package->id,
-            'promotion_type_id' => $promotionType->id,
+            'promotableType' => 'package',
+            'promotableId' => $package->id,
+            'promotionTypeId' => $promotionType->id,
             'days' => 5,
         ];
 
@@ -309,9 +309,9 @@ class VendorPromotionTest extends TestCase
         ]);
 
         $payload = [
-            'promotable_type' => 'package',
-            'promotable_id' => $package->id,
-            'promotion_type_id' => $promotionType->id,
+            'promotableType' => 'package',
+            'promotableId' => $package->id,
+            'promotionTypeId' => $promotionType->id,
             'days' => 3,
         ];
 

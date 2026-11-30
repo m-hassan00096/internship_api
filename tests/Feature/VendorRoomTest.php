@@ -97,16 +97,16 @@ class VendorRoomTest extends TestCase
         $category = Category::factory()->create();
 
         $payload = [
-            'category_id' => $category->id,
+            'categoryId' => $category->id,
             'name' => 'غرفة نوم ملكية مودرن',
             'sku' => 'ROYAL-BED-01',
             'warranty' => '3 سنوات ضمان',
             'description' => 'غرفة نوم مصنوعة من خشب الزان الطبيعي.',
             'price' => 25000.00,
-            'discount_type' => DiscountType::PERCENTAGE->value,
-            'discount_value' => 10.00,
-            'availability_status' => RoomAvailabilityStatus::AVAILABLE->value,
-            'preparation_days' => 10,
+            'discountType' => DiscountType::PERCENTAGE->value,
+            'discountValue' => 10.00,
+            'availabilityStatus' => RoomAvailabilityStatus::AVAILABLE->value,
+            'preparationDays' => 10,
         ];
 
         $response = $this->actingAs($user, 'web')
@@ -138,10 +138,10 @@ class VendorRoomTest extends TestCase
         ]);
 
         $payload = [
-            'category_id' => $category->id,
+            'categoryId' => $category->id,
             'name' => 'غرفة سادسة تتجاوز الحد',
             'price' => 10000.00,
-            'availability_status' => RoomAvailabilityStatus::AVAILABLE->value,
+            'availabilityStatus' => RoomAvailabilityStatus::AVAILABLE->value,
         ];
 
         $response = $this->actingAs($user, 'web')

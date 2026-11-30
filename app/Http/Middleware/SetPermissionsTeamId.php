@@ -11,14 +11,22 @@ class SetPermissionsTeamId
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($user = $request->user()) {
-            if ($user->role === UserScope::VENDOR) {
-                setPermissionsTeamId($user->manager_id ?? $user->id);
-            } else {
-                setPermissionsTeamId(1);
-            }
-        }
+        $previousTeamId = getPermissionsTeamId();
 
-        return $next($request);
+        try {
+            if ($user = $request->user()) {
+                if ($user->role === UserScope::VENDOR) {
+                    setPermissionsTeamId($user->manager_id ?? $user->id);
+                } else {
+                    setPermissionsTeamId(1);
+                }
+            } else {
+                setPermissionsTeamId(null);
+            }
+
+            return $next($request);
+        } finally {
+            setPermissionsTeamId($previousTeamId);
+        }
     }
 }

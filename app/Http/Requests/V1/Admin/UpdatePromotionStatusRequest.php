@@ -2,12 +2,8 @@
 
 namespace App\Http\Requests\V1\Admin;
 
-use App\Enums\HttpStatusCode;
 use App\Enums\PromotionStatus;
-use App\Helpers\ApiResponse;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 class UpdatePromotionStatusRequest extends FormRequest
@@ -37,11 +33,11 @@ class UpdatePromotionStatusRequest extends FormRequest
             $statusValue = $matched ?? $rawStatus;
         }
 
-        $rejectReason = $this->input('rejectReason', $this->input('reject_reason', $this->input('reason')));
+        $rejectReason = $this->input('rejectReason', $this->input('reason'));
 
         $this->merge([
             'status' => $statusValue,
-            'reject_reason' => $rejectReason,
+            'rejectReason' => $rejectReason,
         ]);
     }
 
@@ -59,7 +55,7 @@ class UpdatePromotionStatusRequest extends FormRequest
                 PromotionStatus::EXPIRED->value,
                 PromotionStatus::REJECTED->value,
             ])],
-            'reject_reason' => [
+            'rejectReason' => [
                 $isRejecting ? 'required' : 'nullable',
                 'string',
                 'min:5',
@@ -75,7 +71,7 @@ class UpdatePromotionStatusRequest extends FormRequest
     {
         return [
             'status' => __('admin/promotion.attributes.status'),
-            'reject_reason' => __('admin/promotion.attributes.reject_reason'),
+            'rejectReason' => __('admin/promotion.attributes.reject_reason'),
         ];
     }
 
@@ -87,18 +83,8 @@ class UpdatePromotionStatusRequest extends FormRequest
         return [
             'status.in' => __('admin/promotion.errors.status_invalid'),
             'status.required' => __('admin/promotion.errors.status_required'),
-            'reject_reason.required' => __('admin/promotion.errors.reject_reason_required'),
-            'reject_reason.min' => __('admin/promotion.errors.reject_reason_min'),
+            'rejectReason.required' => __('admin/promotion.errors.reject_reason_required'),
+            'rejectReason.min' => __('admin/promotion.errors.reject_reason_min'),
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(
-            ApiResponse::error(
-                $validator->errors()->first(),
-                HttpStatusCode::VALIDATION_ERROR
-            )
-        );
     }
 }

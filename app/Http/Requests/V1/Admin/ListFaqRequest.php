@@ -14,7 +14,7 @@ class ListFaqRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'perPage' => $this->input('perPage', $this->input('per_page', 10)),
+            'perPage' => $this->input('perPage', 10),
             'search' => $this->input('search'),
             'category' => $this->input('category'),
             'status' => $this->input('status'),

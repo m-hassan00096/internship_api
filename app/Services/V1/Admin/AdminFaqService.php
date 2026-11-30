@@ -76,19 +76,19 @@ class AdminFaqService
      */
     public function createFaq(array $data): Faq
     {
-        $sortOrder = $data['sort_order'] ?? null;
+        $sortOrder = $data['sortOrder'] ?? null;
         if (! $sortOrder) {
             $sortOrder = ((int) Faq::max('sort_order')) + 1;
         }
 
         $question = [
-            'ar' => $data['question_ar'] ?? '',
-            'en' => $data['question_en'] ?? '',
+            'ar' => $data['questionAr'] ?? '',
+            'en' => $data['questionEn'] ?? '',
         ];
 
         $answer = [
-            'ar' => $data['answer_ar'] ?? '',
-            'en' => $data['answer_en'] ?? '',
+            'ar' => $data['answerAr'] ?? '',
+            'en' => $data['answerEn'] ?? '',
         ];
 
         $status = $data['status'] ?? FaqStatus::ACTIVE;
@@ -97,7 +97,7 @@ class AdminFaqService
         }
 
         return Faq::create([
-            'faq_category_id' => $data['faq_category_id'],
+            'faq_category_id' => $data['categoryId'],
             'question' => $question,
             'answer' => $answer,
             'sort_order' => $sortOrder,
@@ -116,23 +116,23 @@ class AdminFaqService
 
         $payload = [];
 
-        if (isset($data['faq_category_id'])) {
-            $payload['faq_category_id'] = $data['faq_category_id'];
+        if (isset($data['categoryId'])) {
+            $payload['faq_category_id'] = $data['categoryId'];
         }
 
-        if (isset($data['question_ar']) || isset($data['question_en'])) {
+        if (isset($data['questionAr']) || isset($data['questionEn'])) {
             $currentQuestion = $faq->question ?? [];
             $payload['question'] = [
-                'ar' => $data['question_ar'] ?? ($currentQuestion['ar'] ?? ''),
-                'en' => array_key_exists('question_en', $data) ? $data['question_en'] : ($currentQuestion['en'] ?? ''),
+                'ar' => $data['questionAr'] ?? ($currentQuestion['ar'] ?? ''),
+                'en' => array_key_exists('questionEn', $data) ? $data['questionEn'] : ($currentQuestion['en'] ?? ''),
             ];
         }
 
-        if (isset($data['answer_ar']) || isset($data['answer_en'])) {
+        if (isset($data['answerAr']) || isset($data['answerEn'])) {
             $currentAnswer = $faq->answer ?? [];
             $payload['answer'] = [
-                'ar' => $data['answer_ar'] ?? ($currentAnswer['ar'] ?? ''),
-                'en' => array_key_exists('answer_en', $data) ? $data['answer_en'] : ($currentAnswer['en'] ?? ''),
+                'ar' => $data['answerAr'] ?? ($currentAnswer['ar'] ?? ''),
+                'en' => array_key_exists('answerEn', $data) ? $data['answerEn'] : ($currentAnswer['en'] ?? ''),
             ];
         }
 
@@ -143,8 +143,8 @@ class AdminFaqService
                 : FaqStatus::tryFrom((int) $status) ?? FaqStatus::ACTIVE;
         }
 
-        if (isset($data['sort_order'])) {
-            $payload['sort_order'] = (int) $data['sort_order'];
+        if (isset($data['sortOrder'])) {
+            $payload['sort_order'] = (int) $data['sortOrder'];
         }
 
         if (! empty($payload)) {

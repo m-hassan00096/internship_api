@@ -14,15 +14,6 @@ class ListAdminShowroomsRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'businessTypeId' => $this->input('businessTypeId', $this->input('business_type_id')),
-            'contractStatus' => $this->input('contractStatus', $this->input('contract_status')),
-            'perPage' => $this->input('perPage', $this->input('per_page')),
-        ]);
-    }
-
     /**
      * @return array<string, mixed>
      */

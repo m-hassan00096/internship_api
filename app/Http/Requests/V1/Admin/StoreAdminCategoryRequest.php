@@ -22,8 +22,8 @@ class StoreAdminCategoryRequest extends FormRequest
             'name.en' => ['required', 'string', 'max:100'],
             'slug' => ['nullable', 'string', 'max:150', 'unique:categories,slug'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-            'is_active' => ['nullable', 'boolean'],
+            'sortOrder' => ['nullable', 'integer', 'min:0'],
+            'isActive' => ['nullable', 'boolean'],
         ];
     }
 }

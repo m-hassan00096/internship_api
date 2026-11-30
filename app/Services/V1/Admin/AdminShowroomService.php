@@ -60,11 +60,11 @@ class AdminShowroomService
             $query->where('status', (int) $filters['status']);
         }
 
-        if (! empty($filters['businessTypeId']) || ! empty($filters['business_type_id'])) {
-            $query->where('business_type_id', (int) ($filters['businessTypeId'] ?? $filters['business_type_id']));
+        if (! empty($filters['businessTypeId'])) {
+            $query->where('business_type_id', (int) $filters['businessTypeId']);
         }
 
-        $contractStatusFilter = $filters['contractStatus'] ?? $filters['contract_status'] ?? null;
+        $contractStatusFilter = $filters['contractStatus'] ?? null;
         if ($contractStatusFilter !== null && $contractStatusFilter !== '') {
             $contractStatus = (int) $contractStatusFilter;
             $query->whereHas('contracts', function (Builder $contractQuery) use ($contractStatus): void {
@@ -127,7 +127,7 @@ class AdminShowroomService
         User $adminUser
     ): Showroom {
         return DB::transaction(function () use ($data, $logo, $coverImage, $contractFile, $adminUser): Showroom {
-            $registrationId = $data['vendorRegistrationId'] ?? $data['vendor_registration_id'] ?? null;
+            $registrationId = $data['vendorRegistrationId'] ?? null;
             $registration = VendorRegistration::findOrFail($registrationId);
 
             if (! $registration->user_id) {
@@ -182,17 +182,15 @@ class AdminShowroomService
             $contractFilePath = $contractFile ? $contractFile->store('contracts', 'public') : null;
             $contractNumber = ! empty($contractData['contractNumber'])
                 ? $contractData['contractNumber']
-                : (! empty($contractData['contract_number'])
-                    ? $contractData['contract_number']
-                    : $this->contractService->generateContractNumber());
+                : $this->contractService->generateContractNumber();
 
             $showroom->contracts()->create([
                 'contract_number' => $contractNumber,
-                'started_at' => $contractData['startedAt'] ?? $contractData['started_at'],
-                'end_at' => $contractData['endAt'] ?? $contractData['end_at'],
+                'started_at' => $contractData['startedAt'],
+                'end_at' => $contractData['endAt'],
                 'amount' => $contractData['amount'],
-                'max_rooms' => $contractData['maxRooms'] ?? $contractData['max_rooms'],
-                'max_packages' => $contractData['maxPackages'] ?? $contractData['max_packages'],
+                'max_rooms' => $contractData['maxRooms'],
+                'max_packages' => $contractData['maxPackages'],
                 'contract_file' => $contractFilePath,
                 'created_by' => $adminUser->id,
                 'status' => ContractStatus::ACTIVE->value,

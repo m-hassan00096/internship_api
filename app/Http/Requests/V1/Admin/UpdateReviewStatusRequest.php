@@ -2,12 +2,8 @@
 
 namespace App\Http\Requests\V1\Admin;
 
-use App\Enums\HttpStatusCode;
 use App\Enums\ReviewStatus;
-use App\Helpers\ApiResponse;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 class UpdateReviewStatusRequest extends FormRequest
@@ -36,11 +32,11 @@ class UpdateReviewStatusRequest extends FormRequest
             $statusValue = $matched ?? $rawStatus;
         }
 
-        $rejectReason = $this->input('rejectReason', $this->input('reject_reason', $this->input('reason')));
+        $rejectReason = $this->input('rejectReason', $this->input('reason'));
 
         $this->merge([
             'status' => $statusValue,
-            'reject_reason' => $rejectReason,
+            'rejectReason' => $rejectReason,
         ]);
     }
 
@@ -58,7 +54,7 @@ class UpdateReviewStatusRequest extends FormRequest
                 ReviewStatus::REJECTED->value,
                 ReviewStatus::HIDDEN->value,
             ])],
-            'reject_reason' => [
+            'rejectReason' => [
                 $isRejecting ? 'required' : 'nullable',
                 'string',
                 'max:1000',
@@ -73,7 +69,7 @@ class UpdateReviewStatusRequest extends FormRequest
     {
         return [
             'status' => __('admin/review.attributes.status'),
-            'reject_reason' => __('admin/review.attributes.reject_reason'),
+            'rejectReason' => __('admin/review.attributes.reject_reason'),
         ];
     }
 
@@ -85,17 +81,7 @@ class UpdateReviewStatusRequest extends FormRequest
         return [
             'status.in' => __('admin/review.errors.status_invalid'),
             'status.required' => __('admin/review.errors.status_required'),
-            'reject_reason.required' => __('admin/review.errors.reject_reason_required'),
+            'rejectReason.required' => __('admin/review.errors.reject_reason_required'),
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(
-            ApiResponse::error(
-                $validator->errors()->first(),
-                HttpStatusCode::VALIDATION_ERROR
-            )
-        );
     }
 }

@@ -12,6 +12,7 @@ use App\Http\Resources\V1\Admin\VendorRegistrationDetailResource;
 use App\Http\Resources\V1\Admin\VendorRegistrationListResource;
 use App\Services\V1\Admin\VendorRegistrationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class VendorRegistrationController extends Controller
 {
@@ -38,8 +39,15 @@ class VendorRegistrationController extends Controller
         ]);
     }
 
-    public function show(int|string $id): JsonResponse
+    public function show(Request $request, int|string $id): JsonResponse
     {
+        $user = $request->user();
+        if ($user && $user->roles()->exists()) {
+            if (! $user->hasRole('Super Admin') && ! $user->can('view vendor registrations')) {
+                abort(403);
+            }
+        }
+
         $registration = $this->service->getDetails($id);
 
         return ApiResponse::success(

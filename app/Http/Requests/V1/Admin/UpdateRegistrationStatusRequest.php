@@ -2,20 +2,21 @@
 
 namespace App\Http\Requests\V1\Admin;
 
-use App\Enums\HttpStatusCode;
 use App\Enums\RegistrationStatus;
 use App\Enums\UserScope;
-use App\Helpers\ApiResponse;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 class UpdateRegistrationStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->role === UserScope::ADMIN;
+        $user = $this->user();
+        if (! $user || $user->role !== UserScope::ADMIN) {
+            return false;
+        }
+
+        return $user->hasRole('Super Admin') || $user->can('update vendor registration status');
     }
 
     /**
@@ -42,18 +43,8 @@ class UpdateRegistrationStatusRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'status' => 'الحالة',
-            'notes' => 'الملاحظات',
+            'status' => __('validation.attributes.status'),
+            'notes' => __('validation.attributes.notes'),
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(
-            ApiResponse::error(
-                $validator->errors()->first(),
-                HttpStatusCode::VALIDATION_ERROR
-            )
-        );
     }
 }

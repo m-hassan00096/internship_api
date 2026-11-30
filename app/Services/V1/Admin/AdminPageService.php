@@ -41,24 +41,24 @@ class AdminPageService
 
         $payload = [];
 
-        if (isset($data['title_ar']) || isset($data['title_en'])) {
+        if (isset($data['titleAr']) || isset($data['titleEn'])) {
             $currentTitle = $page->title ?? [];
             $payload['title'] = [
-                'ar' => $data['title_ar'] ?? ($currentTitle['ar'] ?? ''),
-                'en' => array_key_exists('title_en', $data) ? $data['title_en'] : ($currentTitle['en'] ?? ''),
+                'ar' => $data['titleAr'] ?? ($currentTitle['ar'] ?? ''),
+                'en' => array_key_exists('titleEn', $data) ? $data['titleEn'] : ($currentTitle['en'] ?? ''),
             ];
         }
 
         $currentContent = $page->content ?? [];
         $contentChanged = false;
 
-        if (isset($data['document_code'])) {
-            $currentContent['documentCode'] = $data['document_code'];
+        if (isset($data['documentCode'])) {
+            $currentContent['documentCode'] = $data['documentCode'];
             $contentChanged = true;
         }
 
-        if (isset($data['last_updated_date'])) {
-            $currentContent['lastUpdatedDate'] = $data['last_updated_date'];
+        if (isset($data['lastUpdatedDate'])) {
+            $currentContent['lastUpdatedDate'] = $data['lastUpdatedDate'];
             $contentChanged = true;
         }
 

@@ -42,7 +42,7 @@ class PackageService
             });
         }
 
-        $perPage = (int) ($filters['per_page'] ?? 15);
+        $perPage = (int) ($filters['perPage'] ?? 15);
 
         return $query->latest('id')->paginate($perPage);
     }
@@ -104,14 +104,14 @@ class PackageService
                 'image_path' => $imagePath,
                 'price' => $data['price'] ?? null,
                 'status' => $status,
-                'current_step' => $data['current_step'] ?? 1,
+                'current_step' => $data['currentStep'] ?? 1,
                 'published_at' => $publishedAt,
             ]);
 
             $attach = [];
             foreach ($roomsData as $index => $item) {
                 $attach[$item['id']] = [
-                    'sort_order' => $item['sort_order'] ?? ($index + 1),
+                    'sort_order' => $item['sortOrder'] ?? ($index + 1),
                 ];
             }
 
@@ -162,13 +162,18 @@ class PackageService
         }
 
         return DB::transaction(function () use ($package, $data) {
+            if (array_key_exists('currentStep', $data)) {
+                $data['current_step'] = $data['currentStep'];
+                unset($data['currentStep']);
+            }
+
             $package->update(collect($data)->except(['rooms', 'image'])->all());
 
             if (isset($data['rooms'])) {
                 $sync = [];
                 foreach ($data['rooms'] as $index => $item) {
                     $sync[$item['id']] = [
-                        'sort_order' => $item['sort_order'] ?? ($index + 1),
+                        'sort_order' => $item['sortOrder'] ?? ($index + 1),
                     ];
                 }
                 $package->rooms()->sync($sync);

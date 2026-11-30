@@ -320,7 +320,7 @@ class AdminPromotionTest extends TestCase
             ->actingAs($this->admin, 'web')
             ->patchJson(route('admin.promotions.update-status', $promotion->id), [
                 'status' => PromotionStatus::REJECTED->value,
-                'reject_reason' => $reason,
+                'rejectReason' => $reason,
             ]);
 
         $response

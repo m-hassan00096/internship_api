@@ -14,9 +14,9 @@ class ListAdminUsersRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'perPage' => $this->input('perPage', $this->input('per_page', 10)),
-            'sortBy' => $this->input('sortBy', $this->input('sort_by', 'latest')),
-            'authMethod' => $this->input('authMethod', $this->input('auth_method')),
+            'perPage' => $this->input('perPage', 10),
+            'sortBy' => $this->input('sortBy', 'latest'),
+            'authMethod' => $this->input('authMethod'),
         ]);
     }
 

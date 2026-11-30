@@ -94,7 +94,9 @@ class AdminCategoryService
             $data['image_path'] = $image->store('categories', 'public');
         }
 
-        return Category::create($data);
+        $payload = $this->mapAttributesToColumns($data);
+
+        return Category::create($payload);
     }
 
     /**
@@ -113,9 +115,32 @@ class AdminCategoryService
             $data['image_path'] = $image->store('categories', 'public');
         }
 
-        $category->update($data);
+        $payload = $this->mapAttributesToColumns($data);
+
+        $category->update($payload);
 
         return $category->fresh();
+    }
+
+    /**
+     * Map camelCase API attributes to database snake_case columns.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function mapAttributesToColumns(array $data): array
+    {
+        if (array_key_exists('sortOrder', $data)) {
+            $data['sort_order'] = $data['sortOrder'];
+            unset($data['sortOrder']);
+        }
+
+        if (array_key_exists('isActive', $data)) {
+            $data['is_active'] = $data['isActive'];
+            unset($data['isActive']);
+        }
+
+        return $data;
     }
 
     /**

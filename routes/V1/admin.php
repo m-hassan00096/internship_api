@@ -47,18 +47,23 @@ Route::prefix('admin')->group(function (): void {
         ->name('admin.vendor-registrations.')
         ->group(function (): void {
             Route::get('/', [VendorRegistrationController::class, 'index'])
+                ->middleware('permission:view vendor registrations')
                 ->name('index');
 
             Route::get('/{id}', [VendorRegistrationController::class, 'show'])
+                ->middleware('permission:view vendor registrations')
                 ->name('show');
 
             Route::patch('/{id}/status', [VendorRegistrationController::class, 'changeStatus'])
+                ->middleware('permission:update vendor registration status')
                 ->name('change-status');
 
             Route::post('/{id}/approve', [VendorRegistrationController::class, 'approve'])
+                ->middleware('permission:approve vendor registrations')
                 ->name('approve');
 
             Route::post('/{id}/reject', [VendorRegistrationController::class, 'reject'])
+                ->middleware('permission:reject vendor registrations')
                 ->name('reject');
         });
 

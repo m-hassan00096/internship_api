@@ -22,7 +22,7 @@ class ShowroomController extends Controller
 
     public function index(ListAdminShowroomsRequest $request): JsonResponse
     {
-        $perPage = $request->integer('perPage', $request->integer('per_page', 15));
+        $perPage = $request->integer('perPage', 15);
         $result = $this->service->getShowrooms($request->validated(), $perPage);
 
         return ApiResponse::success([

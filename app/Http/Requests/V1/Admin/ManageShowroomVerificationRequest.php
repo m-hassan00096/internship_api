@@ -13,17 +13,6 @@ class ManageShowroomVerificationRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'monthlyPrice' => $this->input('monthlyPrice', $this->input('monthly_price')),
-            'totalAmount' => $this->input('totalAmount', $this->input('total_amount')),
-            'startAt' => $this->input('startAt', $this->input('start_at')),
-            'endAt' => $this->input('endAt', $this->input('end_at')),
-            'rejectReason' => $this->input('rejectReason', $this->input('reject_reason')),
-        ]);
-    }
-
     /**
      * @return array<string, mixed>
      */

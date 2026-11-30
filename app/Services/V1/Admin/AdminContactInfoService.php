@@ -22,7 +22,7 @@ class AdminContactInfoService
             'phone' => $data['phone'] ?? $contact->phone,
             'whatsapp' => array_key_exists('whatsapp', $data) ? $data['whatsapp'] : $contact->whatsapp,
             'email' => $data['email'] ?? $contact->email,
-            'working_hours' => array_key_exists('working_hours', $data) ? $data['working_hours'] : $contact->working_hours,
+            'working_hours' => array_key_exists('workingHours', $data) ? $data['workingHours'] : $contact->working_hours,
         ]);
 
         return $contact->fresh();

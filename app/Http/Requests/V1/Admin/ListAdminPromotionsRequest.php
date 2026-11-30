@@ -14,7 +14,7 @@ class ListAdminPromotionsRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'perPage' => $this->input('perPage', $this->input('per_page', 10)),
+            'perPage' => $this->input('perPage', 10),
             'search' => $this->input('search'),
             'type' => $this->input('type'),
             'status' => $this->input('status'),

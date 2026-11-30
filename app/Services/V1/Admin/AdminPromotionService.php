@@ -152,7 +152,7 @@ class AdminPromotionService
             $promotion->reject_reason = null;
         } elseif ($statusValue === PromotionStatus::REJECTED->value) {
             $promotion->status = PromotionStatus::REJECTED;
-            $promotion->reject_reason = $data['reject_reason'] ?? null;
+            $promotion->reject_reason = $data['rejectReason'] ?? null;
             $promotion->reviewed_by = $reviewer?->id;
             $promotion->reviewed_at = $now;
         } elseif ($statusValue === PromotionStatus::EXPIRED->value) {
@@ -256,7 +256,7 @@ class AdminPromotionService
     /**
      * Update pricing settings for promotion types.
      *
-     * @param  array<int, array{id: int, daily_price: float|numeric}>  $prices
+     * @param  array<int, array{id: int, dailyPrice: float|numeric}>  $prices
      * @return array<string, mixed>
      */
     public function updatePricing(array $prices, ?User $admin = null): array
@@ -265,7 +265,7 @@ class AdminPromotionService
 
         foreach ($prices as $item) {
             PromotionType::where('id', $item['id'])->update([
-                'daily_price' => $item['daily_price'],
+                'daily_price' => $item['dailyPrice'],
                 'updated_at' => $now,
             ]);
         }

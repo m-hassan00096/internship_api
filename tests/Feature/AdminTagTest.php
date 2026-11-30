@@ -134,8 +134,8 @@ class AdminTagTest extends TestCase
             ],
             'slug' => 'neo-classic',
             'image' => $image,
-            'sort_order' => 3,
-            'is_active' => true,
+            'sortOrder' => 3,
+            'isActive' => true,
         ];
 
         $response = $this
@@ -171,7 +171,7 @@ class AdminTagTest extends TestCase
                 'en' => 'Minimalist',
             ],
             'image' => $newImage,
-            'sort_order' => 4,
+            'sortOrder' => 4,
         ];
 
         $response = $this

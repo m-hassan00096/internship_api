@@ -40,6 +40,19 @@ return [
         'invalid_token' => 'رابط التفعيل غير صالح أو انتهت صلاحيته.',
     ],
 
+    'attributes' => [
+        'vendorName' => 'اسم المعرض',
+        'vendor_name' => 'اسم المعرض',
+        'businessTypeId' => 'نوع النشاط',
+        'business_type_id' => 'نوع النشاط',
+        'contactName' => 'اسم جهة الاتصال',
+        'contact_name' => 'اسم جهة الاتصال',
+        'email' => 'البريد الإلكتروني',
+        'phone' => 'رقم الهاتف',
+        'hasWhatsapp' => 'واتساب',
+        'has_whatsapp' => 'واتساب',
+    ],
+
     'emails' => [
         'approved_subject' => 'تم اعتماد طلب انضمامك إلى منصة BaytFolio 🎉',
         'rejected_subject' => 'تحديث بخصوص طلب تسجيلكم في منصة BaytFolio',

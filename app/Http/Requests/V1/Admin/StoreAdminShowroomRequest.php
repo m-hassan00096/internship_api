@@ -16,25 +16,6 @@ class StoreAdminShowroomRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'vendorRegistrationId' => $this->input('vendorRegistrationId', $this->input('vendor_registration_id')),
-            'coverImage' => $this->input('coverImage', $this->input('cover_image')),
-        ]);
-
-        if ($this->has('contract') && is_array($this->input('contract'))) {
-            $contract = $this->input('contract');
-            $contract['contractNumber'] = $contract['contractNumber'] ?? $contract['contract_number'] ?? null;
-            $contract['startedAt'] = $contract['startedAt'] ?? $contract['started_at'] ?? null;
-            $contract['endAt'] = $contract['endAt'] ?? $contract['end_at'] ?? null;
-            $contract['maxRooms'] = $contract['maxRooms'] ?? $contract['max_rooms'] ?? null;
-            $contract['maxPackages'] = $contract['maxPackages'] ?? $contract['max_packages'] ?? null;
-            $contract['contractFile'] = $contract['contractFile'] ?? $contract['contract_file'] ?? null;
-            $this->merge(['contract' => $contract]);
-        }
-    }
-
     /**
      * @return array<string, mixed>
      */

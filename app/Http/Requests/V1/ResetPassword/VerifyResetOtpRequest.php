@@ -2,12 +2,8 @@
 
 namespace App\Http\Requests\V1\ResetPassword;
 
-use App\Enums\HttpStatusCode;
 use App\Enums\UserScope;
-use App\Helpers\ApiResponse;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
 class VerifyResetOtpRequest extends FormRequest
 {
@@ -44,19 +40,9 @@ class VerifyResetOtpRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'email' => 'البريد الإلكتروني',
-            'phone' => 'رقم الهاتف',
-            'otp' => 'رمز التحقق',
+            'email' => __('validation.attributes.email'),
+            'phone' => __('validation.attributes.phone'),
+            'otp' => __('validation.attributes.otp'),
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(
-            ApiResponse::error(
-                $validator->errors()->first(),
-                HttpStatusCode::VALIDATION_ERROR
-            )
-        );
     }
 }

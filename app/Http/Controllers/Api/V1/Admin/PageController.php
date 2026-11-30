@@ -55,7 +55,7 @@ class PageController extends Controller
      */
     public function updateStatus(Request $request, string $slug): JsonResponse
     {
-        $newStatus = $request->input('status', $request->input('isActive', $request->input('is_active')));
+        $newStatus = $request->input('status', $request->input('isActive'));
 
         $page = $this->pageService->toggleStatus($slug, $newStatus);
 

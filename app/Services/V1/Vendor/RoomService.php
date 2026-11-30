@@ -67,8 +67,8 @@ class RoomService
             $query->where('status', $filters['status']);
         }
 
-        if (! empty($filters['category_id'])) {
-            $query->where('category_id', $filters['category_id']);
+        if (! empty($filters['categoryId'])) {
+            $query->where('category_id', $filters['categoryId']);
         }
 
         if (! empty($filters['search'])) {
@@ -79,7 +79,7 @@ class RoomService
             });
         }
 
-        $perPage = (int) ($filters['per_page'] ?? 15);
+        $perPage = (int) ($filters['perPage'] ?? 15);
 
         return $query->latest('id')->paginate($perPage);
     }
@@ -126,13 +126,14 @@ class RoomService
             }
         }
 
-        $tagIds = $data['tag_ids'] ?? null;
-        unset($data['tag_ids']);
+        $tagIds = $data['tagIds'] ?? null;
+        unset($data['tagIds']);
 
-        $data['status'] = RoomStatus::DRAFT;
-        $data['current_step'] = $data['current_step'] ?? 1;
+        $payload = $this->mapRoomAttributesToColumns($data);
+        $payload['status'] = RoomStatus::DRAFT;
+        $payload['current_step'] = $payload['current_step'] ?? 1;
 
-        $room = $showroom->rooms()->create($data);
+        $room = $showroom->rooms()->create($payload);
 
         if (! empty($tagIds)) {
             $room->tags()->sync($tagIds);
@@ -150,16 +151,44 @@ class RoomService
     {
         $room = $this->getRoom($user, $roomId);
 
-        $tagIds = $data['tag_ids'] ?? null;
-        unset($data['tag_ids']);
+        $tagIds = $data['tagIds'] ?? null;
+        unset($data['tagIds']);
 
-        $room->update($data);
+        $payload = $this->mapRoomAttributesToColumns($data);
+        $room->update($payload);
 
         if ($tagIds !== null) {
             $room->tags()->sync($tagIds);
         }
 
         return $room->fresh(['category', 'primaryImage', 'images', 'components.attributes', 'tags']);
+    }
+
+    /**
+     * Map camelCase room API attributes to snake_case database columns.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function mapRoomAttributesToColumns(array $data): array
+    {
+        $map = [
+            'categoryId' => 'category_id',
+            'discountType' => 'discount_type',
+            'discountValue' => 'discount_value',
+            'availabilityStatus' => 'availability_status',
+            'preparationDays' => 'preparation_days',
+            'currentStep' => 'current_step',
+        ];
+
+        foreach ($map as $camel => $snake) {
+            if (array_key_exists($camel, $data)) {
+                $data[$snake] = $data[$camel];
+                unset($data[$camel]);
+            }
+        }
+
+        return $data;
     }
 
     /**
@@ -328,7 +357,7 @@ class RoomService
                 'quantity' => $data['quantity'] ?? 1,
                 'image_path' => $imagePath,
                 'description' => $data['description'] ?? null,
-                'sort_order' => $data['sort_order'] ?? 0,
+                'sort_order' => $data['sortOrder'] ?? 0,
             ]);
 
             if (! empty($data['attributes']) && is_array($data['attributes'])) {
@@ -337,7 +366,7 @@ class RoomService
                         'name' => $attr['name'],
                         'value' => $attr['value'],
                         'unit' => $attr['unit'] ?? null,
-                        'sort_order' => $attr['sort_order'] ?? 0,
+                        'sort_order' => $attr['sortOrder'] ?? 0,
                     ]);
                 }
             }
@@ -368,6 +397,11 @@ class RoomService
         }
 
         return DB::transaction(function () use ($component, $data): RoomComponent {
+            if (array_key_exists('sortOrder', $data)) {
+                $data['sort_order'] = $data['sortOrder'];
+                unset($data['sortOrder']);
+            }
+
             $allowed = ['name', 'quantity', 'image_path', 'description', 'sort_order'];
             $component->update(array_intersect_key($data, array_flip($allowed)));
 
@@ -378,7 +412,7 @@ class RoomService
                         'name' => $attr['name'],
                         'value' => $attr['value'],
                         'unit' => $attr['unit'] ?? null,
-                        'sort_order' => $attr['sort_order'] ?? 0,
+                        'sort_order' => $attr['sortOrder'] ?? 0,
                     ]);
                 }
             }

@@ -14,8 +14,8 @@ class ListAdminCategoriesRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'perPage' => $this->input('perPage', $this->input('per_page', 10)),
-            'sortBy' => $this->input('sortBy', $this->input('sort_by', 'sort_order_asc')),
+            'perPage' => $this->input('perPage', 10),
+            'sortBy' => $this->input('sortBy', 'sort_order_asc'),
         ]);
     }
 

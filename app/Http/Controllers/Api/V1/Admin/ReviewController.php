@@ -47,7 +47,7 @@ class ReviewController extends Controller
         $review = $this->reviewService->updateReviewStatus(
             $id,
             $request->validated('status'),
-            $request->validated('reject_reason'),
+            $request->validated('rejectReason'),
             $request->user()
         );
 

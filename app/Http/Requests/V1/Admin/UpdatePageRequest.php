@@ -2,12 +2,8 @@
 
 namespace App\Http\Requests\V1\Admin;
 
-use App\Enums\HttpStatusCode;
 use App\Enums\PageStatus;
-use App\Helpers\ApiResponse;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 class UpdatePageRequest extends FormRequest
@@ -19,29 +15,12 @@ class UpdatePageRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $data = [];
-
-        if ($this->hasAny(['titleAr', 'title_ar'])) {
-            $data['title_ar'] = $this->input('titleAr', $this->input('title_ar'));
-        }
-
-        if ($this->hasAny(['titleEn', 'title_en'])) {
-            $data['title_en'] = $this->input('titleEn', $this->input('title_en'));
-        }
-
-        if ($this->hasAny(['documentCode', 'document_code'])) {
-            $data['document_code'] = $this->input('documentCode', $this->input('document_code'));
-        }
-
-        if ($this->hasAny(['lastUpdatedDate', 'last_updated_date'])) {
-            $data['last_updated_date'] = $this->input('lastUpdatedDate', $this->input('last_updated_date'));
-        }
-
-        if ($this->hasAny(['status', 'isActive', 'is_active'])) {
+        if ($this->hasAny(['status', 'isActive'])) {
             $status = $this->input('status');
             if ($status === null) {
-                $rawActive = $this->input('isActive', $this->input('is_active'));
-                $status = filter_var($rawActive, FILTER_VALIDATE_BOOLEAN) ? PageStatus::ACTIVE->value : PageStatus::INACTIVE->value;
+                $status = filter_var($this->input('isActive'), FILTER_VALIDATE_BOOLEAN)
+                    ? PageStatus::ACTIVE->value
+                    : PageStatus::INACTIVE->value;
             } elseif (is_string($status)) {
                 $upper = strtoupper(trim($status));
                 if ($upper === 'ACTIVE') {
@@ -54,15 +33,8 @@ class UpdatePageRequest extends FormRequest
             } elseif (is_bool($status)) {
                 $status = $status ? PageStatus::ACTIVE->value : PageStatus::INACTIVE->value;
             }
-            $data['status'] = $status;
-        }
 
-        if ($this->has('sections')) {
-            $data['sections'] = $this->input('sections');
-        }
-
-        if (! empty($data)) {
-            $this->merge($data);
+            $this->merge(['status' => $status]);
         }
     }
 
@@ -72,10 +44,10 @@ class UpdatePageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title_ar' => ['sometimes', 'required', 'string', 'max:255'],
-            'title_en' => ['nullable', 'string', 'max:255'],
-            'document_code' => ['nullable', 'string', 'max:50'],
-            'last_updated_date' => ['nullable', 'string', 'max:50'],
+            'titleAr' => ['sometimes', 'required', 'string', 'max:255'],
+            'titleEn' => ['nullable', 'string', 'max:255'],
+            'documentCode' => ['nullable', 'string', 'max:50'],
+            'lastUpdatedDate' => ['nullable', 'string', 'max:50'],
             'status' => ['sometimes', Rule::enum(PageStatus::class)],
             'sections' => ['sometimes', 'array'],
         ];
@@ -84,22 +56,12 @@ class UpdatePageRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'title_ar' => __('admin/cms.pages.attributes.title_ar'),
-            'title_en' => __('admin/cms.pages.attributes.title_en'),
-            'document_code' => __('admin/cms.pages.attributes.document_code'),
-            'last_updated_date' => __('admin/cms.pages.attributes.last_updated_date'),
-            'status' => __('admin/cms.pages.attributes.is_active'),
+            'titleAr' => __('admin/cms.pages.attributes.title_ar'),
+            'titleEn' => __('admin/cms.pages.attributes.title_en'),
+            'documentCode' => __('admin/cms.pages.attributes.document_code'),
+            'lastUpdatedDate' => __('admin/cms.pages.attributes.last_updated_date'),
+            'status' => __('admin/cms.pages.attributes.status'),
             'sections' => __('admin/cms.pages.attributes.sections'),
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(
-            ApiResponse::error(
-                $validator->errors()->first(),
-                HttpStatusCode::VALIDATION_ERROR
-            )
-        );
     }
 }

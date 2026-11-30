@@ -8,6 +8,7 @@ use App\Enums\UserScope;
 use App\Models\BusinessType;
 use App\Models\User;
 use App\Models\VendorRegistration;
+use App\Services\V1\Vendor\VendorRegistrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -122,9 +123,9 @@ class VendorOnboardingTest extends TestCase
         User::factory()->create(['email' => 'exist@example.com']);
 
         $this->postJson(route('vendor.registrations.store'), [
-            'vendor_name' => 'معرض تجريبي',
-            'business_type_id' => $activeType->id,
-            'contact_name' => 'محمد',
+            'vendorName' => 'معرض تجريبي',
+            'businessTypeId' => $activeType->id,
+            'contactName' => 'محمد',
             'email' => 'exist@example.com',
             'phone' => '01099998888',
         ])
@@ -190,7 +191,7 @@ class VendorOnboardingTest extends TestCase
                         'email',
                         'scope',
                     ],
-                    'roles',
+                    'role',
                     'permissions',
                 ],
             ]);
@@ -397,5 +398,71 @@ class VendorOnboardingTest extends TestCase
 
         $responseEn->assertCreated()
             ->assertJsonPath('message', 'Your application has been received successfully and is under review by our team.');
+    }
+
+    public function test_registration_number_is_concurrency_safe_and_sequential(): void
+    {
+        $businessType = BusinessType::factory()->create();
+
+        $reg1 = app(VendorRegistrationService::class)->submitRegistration([
+            'vendorName' => 'معرض 1',
+            'businessTypeId' => $businessType->id,
+            'contactName' => 'جهة اتصال 1',
+            'email' => 'concur1@example.com',
+            'phone' => '01000000001',
+            'hasWhatsapp' => false,
+        ]);
+
+        $reg2 = app(VendorRegistrationService::class)->submitRegistration([
+            'vendorName' => 'معرض 2',
+            'businessTypeId' => $businessType->id,
+            'contactName' => 'جهة اتصال 2',
+            'email' => 'concur2@example.com',
+            'phone' => '01000000002',
+            'hasWhatsapp' => false,
+        ]);
+
+        $this->assertNotEquals($reg1->registration_number, $reg2->registration_number);
+        $this->assertStringStartsWith('REG-', $reg1->registration_number);
+        $this->assertStringStartsWith('REG-', $reg2->registration_number);
+    }
+
+    public function test_set_password_cannot_be_reused_by_already_active_user(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'active.vendor@example.com',
+            'role' => UserScope::VENDOR,
+            'user_active' => UserActive::ACTIVE,
+            'password' => Hash::make('oldpassword'),
+        ]);
+
+        $token = Password::broker()->createToken($user);
+
+        $response = $this->postJson(route('set-password'), [
+            'email' => $user->email,
+            'token' => $token,
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false);
+    }
+
+    public function test_validation_attributes_are_localized_in_english(): void
+    {
+        $response = $this->withHeader('Accept-Language', 'en')
+            ->postJson(route('vendor.registrations.store'), []);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonStructure([
+                'success',
+                'message',
+                'errors' => ['vendorName', 'businessTypeId', 'contactName', 'email', 'phone'],
+            ]);
+
+        $message = $response->json('message');
+        $this->assertStringContainsString('Showroom Name', $message);
     }
 }

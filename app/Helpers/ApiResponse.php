@@ -3,6 +3,7 @@
 namespace App\Helpers;
 
 use App\Enums\HttpStatusCode;
+use Illuminate\Http\JsonResponse;
 
 class ApiResponse
 {
@@ -10,7 +11,7 @@ class ApiResponse
         mixed $data = null,
         ?string $message = null,
         HttpStatusCode $status = HttpStatusCode::OK
-    ) {
+    ): JsonResponse {
         return response()->json([
             'success' => true,
             'message' => $message,
@@ -20,11 +21,18 @@ class ApiResponse
 
     public static function error(
         ?string $message = null,
-        HttpStatusCode $status = HttpStatusCode::BAD_REQUEST
-    ) {
-        return response()->json([
+        HttpStatusCode $status = HttpStatusCode::BAD_REQUEST,
+        mixed $errors = null
+    ): JsonResponse {
+        $response = [
             'success' => false,
             'message' => $message,
-        ], $status->value);
+        ];
+
+        if ($errors !== null) {
+            $response['errors'] = $errors;
+        }
+
+        return response()->json($response, $status->value);
     }
 }

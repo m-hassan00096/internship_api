@@ -15,7 +15,10 @@ class UserResource extends JsonResource
             : (UserScope::tryFrom((int) $this->role)?->name ?? '');
 
         return [
+            // 'id' => $this->id,
+            'name' => $this->name,
             'email' => $this->email,
+            'phone' => $this->phone,
             'scope' => strtolower($roleName),
         ];
     }

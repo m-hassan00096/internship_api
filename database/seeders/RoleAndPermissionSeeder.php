@@ -27,6 +27,10 @@ class RoleAndPermissionSeeder extends Seeder
             'delete users',
             'view reports',
             'manage settings',
+            'view vendor registrations',
+            'update vendor registration status',
+            'approve vendor registrations',
+            'reject vendor registrations',
         ];
 
         foreach ($adminPermissions as $permission) {
@@ -66,6 +70,7 @@ class RoleAndPermissionSeeder extends Seeder
             'view reports',
             'view orders',
             'view profile',
+            'view vendor registrations',
         ]);
 
         // 4. Seed Admin 1 and staff

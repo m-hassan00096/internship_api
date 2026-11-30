@@ -134,8 +134,8 @@ class AdminCategoryTest extends TestCase
             ],
             'slug' => 'dining-rooms',
             'image' => $image,
-            'sort_order' => 3,
-            'is_active' => true,
+            'sortOrder' => 3,
+            'isActive' => true,
         ];
 
         $response = $this
@@ -171,7 +171,7 @@ class AdminCategoryTest extends TestCase
                 'en' => 'New',
             ],
             'image' => $newImage,
-            'sort_order' => 5,
+            'sortOrder' => 5,
         ];
 
         $response = $this

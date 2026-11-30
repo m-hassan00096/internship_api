@@ -15,7 +15,7 @@ class StorePackageRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // دعم استقبال rooms كمصفوفة أرقام [1, 2] أو مصفوفة كائنات [{'id': 1, 'sort_order': 1}]
+        // دعم استقبال rooms كمصفوفة أرقام [1, 2] أو مصفوفة كائنات [{'id': 1, 'sortOrder': 1}]
         if ($this->has('rooms') && is_array($this->input('rooms'))) {
             $rooms = $this->input('rooms');
             if (! empty($rooms) && (is_numeric($rooms[0]) || is_string($rooms[0]))) {
@@ -23,7 +23,7 @@ class StorePackageRequest extends FormRequest
                 foreach ($rooms as $index => $roomId) {
                     $formatted[] = [
                         'id' => (int) $roomId,
-                        'sort_order' => $index + 1,
+                        'sortOrder' => $index + 1,
                     ];
                 }
                 $this->merge(['rooms' => $formatted]);

@@ -14,10 +14,10 @@ class ListShowroomRoomsRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'showroomId' => $this->input('showroomId', $this->input('showroom_id', $this->input('id'))),
-            'categoryId' => $this->input('categoryId', $this->input('category_id')),
-            'perPage' => $this->input('perPage', $this->input('per_page', 10)),
-            'sortBy' => $this->input('sortBy', $this->input('sort_by', 'latest')),
+            'showroomId' => $this->input('showroomId', $this->input('id')),
+            'categoryId' => $this->input('categoryId'),
+            'perPage' => $this->input('perPage', 10),
+            'sortBy' => $this->input('sortBy', 'latest'),
         ]);
     }
 

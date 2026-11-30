@@ -2,12 +2,8 @@
 
 namespace App\Http\Requests\V1\Vendor;
 
-use App\Enums\HttpStatusCode;
 use App\Enums\RegistrationStatus;
-use App\Helpers\ApiResponse;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 class StoreVendorRegistrationRequest extends FormRequest
@@ -15,16 +11,6 @@ class StoreVendorRegistrationRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
-    }
-
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'vendorName' => $this->input('vendorName', $this->input('vendor_name')),
-            'businessTypeId' => $this->input('businessTypeId', $this->input('business_type_id')),
-            'contactName' => $this->input('contactName', $this->input('contact_name')),
-            'hasWhatsapp' => $this->input('hasWhatsapp', $this->input('has_whatsapp')),
-        ]);
     }
 
     /**
@@ -68,12 +54,12 @@ class StoreVendorRegistrationRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'vendorName' => 'اسم المعرض',
-            'businessTypeId' => 'نوع النشاط',
-            'contactName' => 'اسم جهة الاتصال',
-            'email' => 'البريد الإلكتروني',
-            'phone' => 'رقم الهاتف',
-            'hasWhatsapp' => 'واتساب',
+            'vendorName' => __('vendor/registration.attributes.vendorName'),
+            'businessTypeId' => __('vendor/registration.attributes.businessTypeId'),
+            'contactName' => __('vendor/registration.attributes.contactName'),
+            'email' => __('vendor/registration.attributes.email'),
+            'phone' => __('vendor/registration.attributes.phone'),
+            'hasWhatsapp' => __('vendor/registration.attributes.hasWhatsapp'),
         ];
     }
 
@@ -87,15 +73,5 @@ class StoreVendorRegistrationRequest extends FormRequest
             'email.unique' => __('vendor/registration.validation.email_unique'),
             'phone.unique' => __('vendor/registration.validation.phone_unique'),
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(
-            ApiResponse::error(
-                $validator->errors()->first(),
-                HttpStatusCode::VALIDATION_ERROR
-            )
-        );
     }
 }

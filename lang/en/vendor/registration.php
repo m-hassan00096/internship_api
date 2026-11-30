@@ -40,6 +40,19 @@ return [
         'invalid_token' => 'The activation link is invalid or has expired.',
     ],
 
+    'attributes' => [
+        'vendorName' => 'Showroom Name',
+        'vendor_name' => 'Showroom Name',
+        'businessTypeId' => 'Business Type',
+        'business_type_id' => 'Business Type',
+        'contactName' => 'Contact Name',
+        'contact_name' => 'Contact Name',
+        'email' => 'Email',
+        'phone' => 'Phone',
+        'hasWhatsapp' => 'WhatsApp',
+        'has_whatsapp' => 'WhatsApp',
+    ],
+
     'emails' => [
         'approved_subject' => 'Your application to BaytFolio has been approved 🎉',
         'rejected_subject' => 'Update regarding your BaytFolio registration application',

@@ -36,8 +36,8 @@ class ReviewService
             $query->where('rating', (int) $filters['rating']);
         }
 
-        if (! empty($filters['reviewable_type'])) {
-            $query->where('reviewable_type', $filters['reviewable_type']);
+        if (! empty($filters['reviewableType'])) {
+            $query->where('reviewable_type', $filters['reviewableType']);
         }
 
         if (! empty($filters['search'])) {
@@ -51,7 +51,7 @@ class ReviewService
             });
         }
 
-        $perPage = (int) ($filters['per_page'] ?? 15);
+        $perPage = (int) ($filters['perPage'] ?? 15);
 
         return $query->latest('id')->paginate($perPage);
     }

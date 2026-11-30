@@ -20,6 +20,23 @@ class AdminVendorRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleAndPermissionSeeder::class);
+    }
+
+    private function createSuperAdmin(array $attributes = []): User
+    {
+        setPermissionsTeamId(1);
+        $admin = User::factory()->create(array_merge([
+            'role' => UserScope::ADMIN,
+        ], $attributes));
+        $admin->assignRole('Super Admin');
+
+        return $admin;
+    }
+
     public static function nonAdminScopes(): array
     {
         return [
@@ -64,7 +81,7 @@ class AdminVendorRegistrationTest extends TestCase
 
     public function test_admin_can_list_filter_and_search_vendor_registrations(): void
     {
-        $admin = User::factory()->create(['role' => UserScope::ADMIN]);
+        $admin = $this->createSuperAdmin();
         $type = BusinessType::factory()->create([
             'name' => [
                 'ar' => 'مطابخ مدمجة',
@@ -110,7 +127,7 @@ class AdminVendorRegistrationTest extends TestCase
 
     public function test_admin_list_validates_status_filter_parameter(): void
     {
-        $admin = User::factory()->create(['role' => UserScope::ADMIN]);
+        $admin = $this->createSuperAdmin();
 
         $this->actingAs($admin, 'web')
             ->getJson(route('admin.vendor-registrations.index', ['status' => 999]))
@@ -120,9 +137,8 @@ class AdminVendorRegistrationTest extends TestCase
 
     public function test_admin_can_view_registration_details_with_timeline_by_id_or_number(): void
     {
-        $admin = User::factory()->create([
+        $admin = $this->createSuperAdmin([
             'email' => 'reviewer.admin@example.com',
-            'role' => UserScope::ADMIN,
         ]);
         $type = BusinessType::factory()->create([
             'name' => [
@@ -171,7 +187,7 @@ class AdminVendorRegistrationTest extends TestCase
 
     public function test_admin_can_update_registration_status_and_record_history(): void
     {
-        $admin = User::factory()->create(['role' => UserScope::ADMIN]);
+        $admin = $this->createSuperAdmin();
         $registration = VendorRegistration::factory()->create([
             'status' => RegistrationStatus::NEW,
         ]);
@@ -203,7 +219,7 @@ class AdminVendorRegistrationTest extends TestCase
 
     public function test_admin_status_endpoint_rejects_terminal_statuses(): void
     {
-        $admin = User::factory()->create(['role' => UserScope::ADMIN]);
+        $admin = $this->createSuperAdmin();
         $registration = VendorRegistration::factory()->create();
 
         $this->actingAs($admin, 'web')
@@ -295,7 +311,7 @@ class AdminVendorRegistrationTest extends TestCase
         ])
             ->assertOk()
             ->assertJsonPath('data.user.email', 'karim@example.com')
-            ->assertJsonPath('data.roles.0', 'Owner');
+            ->assertJsonPath('data.role.0', 'Owner');
 
         $this->assertSame(UserActive::ACTIVE, $vendorUser->fresh()->user_active);
     }
@@ -304,7 +320,7 @@ class AdminVendorRegistrationTest extends TestCase
     {
         Mail::fake();
 
-        $admin = User::factory()->create(['role' => UserScope::ADMIN]);
+        $admin = $this->createSuperAdmin();
         $registration = VendorRegistration::factory()->approved()->create();
 
         $this->actingAs($admin, 'web')
@@ -319,7 +335,7 @@ class AdminVendorRegistrationTest extends TestCase
     {
         Mail::fake();
 
-        $admin = User::factory()->create(['role' => UserScope::ADMIN]);
+        $admin = $this->createSuperAdmin();
         $registration = VendorRegistration::factory()->create([
             'vendor_name' => 'معرض الأمل',
             'email' => 'hassan@example.com',
@@ -360,7 +376,7 @@ class AdminVendorRegistrationTest extends TestCase
     {
         Mail::fake();
 
-        $admin = User::factory()->create(['role' => UserScope::ADMIN]);
+        $admin = $this->createSuperAdmin();
         $registration = VendorRegistration::factory()->create();
 
         $this->actingAs($admin, 'web')
@@ -376,7 +392,7 @@ class AdminVendorRegistrationTest extends TestCase
     {
         Mail::fake();
 
-        $admin = User::factory()->create(['role' => UserScope::ADMIN]);
+        $admin = $this->createSuperAdmin();
         $registration = VendorRegistration::factory()->approved()->create();
 
         $this->actingAs($admin, 'web')
@@ -394,5 +410,159 @@ class AdminVendorRegistrationTest extends TestCase
             ->assertJsonPath('success', false);
 
         Mail::assertNothingSent();
+    }
+
+    public function test_admin_support_cannot_approve_or_reject_registration_without_permission(): void
+    {
+        $this->seed(RoleAndPermissionSeeder::class);
+
+        setPermissionsTeamId(1);
+        $adminSupport = User::factory()->create(['role' => UserScope::ADMIN]);
+        $adminSupport->assignRole('Admin Support');
+
+        $registration = VendorRegistration::factory()->create();
+
+        // Admin Support can view registrations
+        $this->actingAs($adminSupport, 'web')
+            ->getJson(route('admin.vendor-registrations.index'))
+            ->assertOk();
+
+        $this->actingAs($adminSupport, 'web')
+            ->getJson(route('admin.vendor-registrations.show', $registration->id))
+            ->assertOk();
+
+        // Admin Support CANNOT approve without permission (403 Forbidden)
+        $this->actingAs($adminSupport, 'web')
+            ->postJson(route('admin.vendor-registrations.approve', $registration->id))
+            ->assertForbidden();
+
+        // Admin Support CANNOT reject without permission (403 Forbidden)
+        $this->actingAs($adminSupport, 'web')
+            ->postJson(route('admin.vendor-registrations.reject', $registration->id), [
+                'reason' => 'غير مصرح له بالرفض',
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_admin_change_status_is_idempotent_and_does_not_duplicate_history(): void
+    {
+        $this->seed(RoleAndPermissionSeeder::class);
+        $admin = User::where('email', 'admin1@example.com')->firstOrFail();
+
+        $registration = VendorRegistration::factory()->underReview()->create();
+        $this->assertEquals(0, $registration->histories()->count());
+
+        // First transition to UNDER_REVIEW (already under review -> no new history)
+        $this->actingAs($admin, 'web')
+            ->patchJson(route('admin.vendor-registrations.change-status', $registration->id), [
+                'status' => RegistrationStatus::UNDER_REVIEW->value,
+            ])
+            ->assertOk();
+
+        $this->assertEquals(0, $registration->histories()->count());
+
+        // Change to NEW
+        $this->actingAs($admin, 'web')
+            ->patchJson(route('admin.vendor-registrations.change-status', $registration->id), [
+                'status' => RegistrationStatus::NEW->value,
+                'notes' => 'إعادة الحالة لجديد',
+            ])
+            ->assertOk();
+
+        $this->assertEquals(1, $registration->histories()->count());
+
+        // Duplicate call with same NEW status -> idempotent, history count remains 1
+        $this->actingAs($admin, 'web')
+            ->patchJson(route('admin.vendor-registrations.change-status', $registration->id), [
+                'status' => RegistrationStatus::NEW->value,
+                'notes' => 'محاولة مكررة',
+            ])
+            ->assertOk();
+
+        $this->assertEquals(1, $registration->histories()->count());
+    }
+
+    public function test_admin_api_errors_and_localized_validation_attributes_follow_standard_format(): void
+    {
+        $this->seed(RoleAndPermissionSeeder::class);
+        $admin = User::where('email', 'admin1@example.com')->firstOrFail();
+
+        setPermissionsTeamId(1);
+        $adminSupport = User::factory()->create(['role' => UserScope::ADMIN]);
+        $adminSupport->assignRole('Admin Support');
+
+        $registration = VendorRegistration::factory()->create();
+
+        // 401 Unauthenticated
+        $this->withHeader('Accept-Language', 'en')
+            ->getJson(route('admin.vendor-registrations.index'))
+            ->assertUnauthorized()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', __('auth.unauthenticated', [], 'en'));
+
+        // 403 Forbidden
+        $this->actingAs($adminSupport, 'web')
+            ->withHeader('Accept-Language', 'en')
+            ->postJson(route('admin.vendor-registrations.approve', $registration->id))
+            ->assertForbidden()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', __('auth.forbidden', [], 'en'));
+
+        // 404 Not Found
+        $this->actingAs($admin, 'web')
+            ->getJson(route('admin.vendor-registrations.show', 999999))
+            ->assertNotFound()
+            ->assertJsonPath('success', false);
+
+        // 422 Localized Validation with errors payload
+        $validationResponse = $this->actingAs($admin, 'web')
+            ->withHeader('Accept-Language', 'en')
+            ->postJson(route('admin.vendor-registrations.reject', $registration->id), []);
+
+        $validationResponse->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonStructure(['success', 'message', 'errors' => ['reason']]);
+
+        $this->assertStringContainsString('rejection reason', (string) $validationResponse->json('message'));
+    }
+
+    public function test_plain_admin_without_permissions_is_forbidden_from_all_registration_endpoints(): void
+    {
+        $plainAdmin = User::factory()->create(['role' => UserScope::ADMIN]);
+        $registration = VendorRegistration::factory()->create();
+
+        // 1. Index
+        $this->actingAs($plainAdmin, 'web')
+            ->getJson(route('admin.vendor-registrations.index'))
+            ->assertForbidden()
+            ->assertJsonPath('success', false);
+
+        // 2. Show
+        $this->actingAs($plainAdmin, 'web')
+            ->getJson(route('admin.vendor-registrations.show', $registration->id))
+            ->assertForbidden()
+            ->assertJsonPath('success', false);
+
+        // 3. Change Status
+        $this->actingAs($plainAdmin, 'web')
+            ->patchJson(route('admin.vendor-registrations.change-status', $registration->id), [
+                'status' => RegistrationStatus::UNDER_REVIEW->value,
+            ])
+            ->assertForbidden()
+            ->assertJsonPath('success', false);
+
+        // 4. Approve
+        $this->actingAs($plainAdmin, 'web')
+            ->postJson(route('admin.vendor-registrations.approve', $registration->id))
+            ->assertForbidden()
+            ->assertJsonPath('success', false);
+
+        // 5. Reject
+        $this->actingAs($plainAdmin, 'web')
+            ->postJson(route('admin.vendor-registrations.reject', $registration->id), [
+                'reason' => 'غير مصرح للرفض',
+            ])
+            ->assertForbidden()
+            ->assertJsonPath('success', false);
     }
 }

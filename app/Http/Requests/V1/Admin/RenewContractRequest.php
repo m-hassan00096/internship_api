@@ -11,18 +11,6 @@ class RenewContractRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'contractNumber' => $this->input('contractNumber', $this->input('contract_number')),
-            'startedAt' => $this->input('startedAt', $this->input('started_at')),
-            'endAt' => $this->input('endAt', $this->input('end_at')),
-            'maxRooms' => $this->input('maxRooms', $this->input('max_rooms', $this->input('max_Rooms'))),
-            'maxPackages' => $this->input('maxPackages', $this->input('max_packages')),
-            'contractFile' => $this->input('contractFile', $this->input('contract_file')),
-        ]);
-    }
-
     /**
      * @return array<string, mixed>
      */

@@ -331,7 +331,7 @@ class AdminReviewTest extends TestCase
             ->actingAs($this->admin, 'web')
             ->patchJson(route('admin.reviews.update-status', $review->id), [
                 'status' => ReviewStatus::REJECTED->value,
-                'reject_reason' => 'التعليق يحتوي على عبارات غير لائقة مخالفة لسياسة الاستخدام.',
+                'rejectReason' => 'التعليق يحتوي على عبارات غير لائقة مخالفة لسياسة الاستخدام.',
             ]);
 
         $response->assertOk()

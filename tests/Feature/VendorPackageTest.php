@@ -83,8 +83,8 @@ class VendorPackageTest extends TestCase
                 'status' => PackageStatus::PUBLISHED->value,
                 'image' => $image,
                 'rooms' => [
-                    ['id' => $room1->id, 'sort_order' => 1],
-                    ['id' => $room2->id, 'sort_order' => 2],
+                    ['id' => $room1->id, 'sortOrder' => 1],
+                    ['id' => $room2->id, 'sortOrder' => 2],
                 ],
             ]);
 
@@ -122,8 +122,8 @@ class VendorPackageTest extends TestCase
                 'description' => 'محاولة اختراق عزل المعارض',
                 'price' => 50000,
                 'rooms' => [
-                    ['id' => $myRoom->id, 'sort_order' => 1],
-                    ['id' => $otherRoom->id, 'sort_order' => 2],
+                    ['id' => $myRoom->id, 'sortOrder' => 1],
+                    ['id' => $otherRoom->id, 'sortOrder' => 2],
                 ],
             ]);
 
@@ -149,7 +149,7 @@ class VendorPackageTest extends TestCase
                 'name' => 'الاسم الجديد المحدث',
                 'price' => 55000,
                 'rooms' => [
-                    ['id' => $room2->id, 'sort_order' => 1],
+                    ['id' => $room2->id, 'sortOrder' => 1],
                 ],
             ]);
 
