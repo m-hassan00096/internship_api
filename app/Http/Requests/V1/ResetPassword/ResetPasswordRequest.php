@@ -2,12 +2,8 @@
 
 namespace App\Http\Requests\V1\ResetPassword;
 
-use App\Enums\HttpStatusCode;
 use App\Enums\UserScope;
-use App\Helpers\ApiResponse;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rules\Password;
 
 class ResetPasswordRequest extends FormRequest
@@ -52,11 +48,11 @@ class ResetPasswordRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'email' => 'البريد الإلكتروني',
-            'phone' => 'رقم الهاتف',
-            'resetToken' => 'رمز إعادة التعيين',
-            'password' => 'كلمة المرور',
-            'passwordConfirmation' => 'تأكيد كلمة المرور',
+            'email' => __('validation.attributes.email'),
+            'phone' => __('validation.attributes.phone'),
+            'resetToken' => __('validation.attributes.resetToken'),
+            'password' => __('validation.attributes.password'),
+            'passwordConfirmation' => __('validation.attributes.passwordConfirmation'),
         ];
     }
 
@@ -68,15 +64,5 @@ class ResetPasswordRequest extends FormRequest
         return [
             'password.confirmed' => __('auth.password_reset.password_confirmed'),
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(
-            ApiResponse::error(
-                $validator->errors()->first(),
-                HttpStatusCode::VALIDATION_ERROR
-            )
-        );
     }
 }

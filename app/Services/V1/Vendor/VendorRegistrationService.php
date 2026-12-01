@@ -4,11 +4,13 @@ namespace App\Services\V1\Vendor;
 
 use App\Enums\RegistrationStatus;
 use App\Enums\UserActive;
+use App\Enums\UserScope;
 use App\Models\User;
 use App\Models\VendorRegistration;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class VendorRegistrationService
@@ -21,20 +23,40 @@ class VendorRegistrationService
     public function submitRegistration(array $data): VendorRegistration
     {
         return DB::transaction(function () use ($data): VendorRegistration {
-            $year = date('Y');
-            $nextId = (VendorRegistration::max('id') ?? 0) + 1;
-            $regNumber = "REG-{$year}-".str_pad((string) $nextId, 4, '0', STR_PAD_LEFT);
+            $email = $data['email'];
+            $phone = $data['phone'];
+
+            $existingActive = VendorRegistration::query()
+                ->where(function ($query) use ($email, $phone): void {
+                    $query->where('email', $email)
+                        ->orWhere('phone', $phone);
+                })
+                ->whereNotIn('status', [RegistrationStatus::REJECTED->value])
+                ->lockForUpdate()
+                ->exists();
+
+            if ($existingActive) {
+                throw ValidationException::withMessages([
+                    'email' => [__('vendor/registration.validation.email_unique')],
+                ]);
+            }
+
+            $tempNumber = 'TEMP-'.Str::uuid()->toString();
 
             $registration = VendorRegistration::create([
-                'registration_number' => $regNumber,
-                'vendor_name' => $data['vendorName'] ?? $data['vendor_name'],
-                'business_type_id' => $data['businessTypeId'] ?? $data['business_type_id'],
-                'contact_name' => $data['contactName'] ?? $data['contact_name'],
-                'email' => $data['email'],
-                'phone' => $data['phone'],
-                'has_whatsapp' => (bool) ($data['hasWhatsapp'] ?? $data['has_whatsapp'] ?? false),
+                'registration_number' => $tempNumber,
+                'vendor_name' => $data['vendorName'],
+                'business_type_id' => $data['businessTypeId'],
+                'contact_name' => $data['contactName'],
+                'email' => $email,
+                'phone' => $phone,
+                'has_whatsapp' => (bool) ($data['hasWhatsapp'] ?? false),
                 'status' => RegistrationStatus::NEW,
             ]);
+
+            $year = date('Y');
+            $regNumber = "REG-{$year}-".str_pad((string) $registration->id, 4, '0', STR_PAD_LEFT);
+            $registration->update(['registration_number' => $regNumber]);
 
             $registration->histories()->create([
                 'status' => RegistrationStatus::NEW,
@@ -51,15 +73,19 @@ class VendorRegistrationService
      */
     public function setPasswordAndActivate(string $email, string $token, string $password): User
     {
-        $user = User::where('email', $email)->first();
+        return DB::transaction(function () use ($email, $token, $password): User {
+            $user = User::query()
+                ->where('email', $email)
+                ->where('role', UserScope::VENDOR)
+                ->lockForUpdate()
+                ->first();
 
-        if (! $user || ! Password::broker()->tokenExists($user, $token)) {
-            throw ValidationException::withMessages([
-                'token' => [__('vendor/registration.validation.invalid_token')],
-            ]);
-        }
+            if (! $user || $user->user_active !== UserActive::PENDING_PASSWORD || ! Password::broker()->tokenExists($user, $token)) {
+                throw ValidationException::withMessages([
+                    'token' => [__('vendor/registration.validation.invalid_token')],
+                ]);
+            }
 
-        return DB::transaction(function () use ($user, $password): User {
             $user->update([
                 'password' => $password,
                 'user_active' => UserActive::ACTIVE,

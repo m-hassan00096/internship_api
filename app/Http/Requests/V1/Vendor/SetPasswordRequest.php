@@ -2,11 +2,7 @@
 
 namespace App\Http\Requests\V1\Vendor;
 
-use App\Enums\HttpStatusCode;
-use App\Helpers\ApiResponse;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
 class SetPasswordRequest extends FormRequest
 {
@@ -33,10 +29,10 @@ class SetPasswordRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'email' => 'البريد الإلكتروني',
-            'token' => 'رمز التحقق',
-            'password' => 'كلمة المرور',
-            'passwordConfirmation' => 'تأكيد كلمة المرور',
+            'email' => __('validation.attributes.email'),
+            'token' => __('validation.attributes.token'),
+            'password' => __('validation.attributes.password'),
+            'passwordConfirmation' => __('validation.attributes.passwordConfirmation'),
         ];
     }
 
@@ -45,15 +41,5 @@ class SetPasswordRequest extends FormRequest
         return [
             'password.confirmed' => __('vendor/registration.validation.password_confirmed'),
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(
-            ApiResponse::error(
-                $validator->errors()->first(),
-                HttpStatusCode::VALIDATION_ERROR
-            )
-        );
     }
 }

@@ -25,8 +25,41 @@ class RoleAndPermissionSeeder extends Seeder
             'create users',
             'update users',
             'delete users',
+            'manage users',
             'view reports',
+            'view settings',
             'manage settings',
+            'view vendor registrations',
+            'manage vendor registrations',
+            'update vendor registration status',
+            'approve vendor registrations',
+            'reject vendor registrations',
+            'view showrooms',
+            'manage showrooms',
+            'update showrooms',
+            'manage showroom contracts',
+            'manage showroom verifications',
+            'toggle showroom status',
+            'delete showrooms',
+            'view app users',
+            'manage app users',
+            'view categories and tags',
+            'manage categories and tags',
+            'view products',
+            'manage products',
+            'view packages',
+            'manage packages',
+            'view reviews',
+            'manage reviews',
+            'view promotions',
+            'approve promotions',
+            'manage promotion pricing',
+            'manage promotions',
+            'view cms',
+            'manage cms',
+            'view admin users',
+            'manage admin users',
+            'view audit logs',
         ];
 
         foreach ($adminPermissions as $permission) {
@@ -59,69 +92,162 @@ class RoleAndPermissionSeeder extends Seeder
         $superAdminRole = Role::findOrCreate('Super Admin', 'web');
         $superAdminRole->syncPermissions(Permission::all());
 
-        // Admin Support (Admin Staff)
+        // Commercial Admin
+        $commercialAdminRole = Role::findOrCreate('Commercial Admin', 'web');
+        $commercialAdminRole->syncPermissions([
+            'view vendor registrations',
+            'manage vendor registrations',
+            'view showrooms',
+            'update showrooms',
+            'manage showroom contracts',
+            'view app users',
+            'view categories and tags',
+            'manage categories and tags',
+            'view reviews',
+            'view promotions',
+            'approve promotions',
+            'manage promotion pricing',
+            'view cms',
+            'view reports',
+            'view admin users',
+            'view audit logs',
+        ]);
+
+        // Operations Admin
+        $operationsAdminRole = Role::findOrCreate('Operations Admin', 'web');
+        $operationsAdminRole->syncPermissions([
+            'view reports',
+            'view vendor registrations',
+            'update vendor registration status',
+            'approve vendor registrations',
+            'reject vendor registrations',
+            'view showrooms',
+            'manage showrooms',
+        ]);
+
+        // CMS Admin
+        $cmsAdminRole = Role::findOrCreate('CMS Admin', 'web');
+        $cmsAdminRole->syncPermissions([
+            'view cms',
+            'manage cms',
+        ]);
+
+        // Moderator
+        $moderatorRole = Role::findOrCreate('Moderator', 'web');
+        $moderatorRole->syncPermissions([
+            'view reviews',
+            'manage reviews',
+        ]);
+
+        // Advertiser
+        $advertiserRole = Role::findOrCreate('Advertiser', 'web');
+        $advertiserRole->syncPermissions([
+            'view promotions',
+            'manage promotions',
+        ]);
+
+        // Admin Support (Admin Staff - backwards compatibility)
         $adminSupportRole = Role::findOrCreate('Admin Support', 'web');
         $adminSupportRole->syncPermissions([
             'view users',
             'view reports',
             'view orders',
             'view profile',
+            'view vendor registrations',
         ]);
 
-        // 4. Seed Admin 1 and staff
+        // 4. Seed Figma 8 admin staff members
         $admin1 = User::firstOrCreate(
-            ['email' => 'admin1@example.com'],
+            ['email' => 'admin@baytfolio.com'],
             [
+                'name' => 'عبد الرحمن الشهري',
                 'phone' => '01011111111',
                 'password' => 'password123',
                 'role' => UserScope::ADMIN,
                 'manager_id' => null,
                 'user_active' => UserActive::ACTIVE,
+                'last_login_at' => '2026-02-26 10:45:00',
             ]
         );
         setPermissionsTeamId(1);
         $admin1->syncRoles([$superAdminRole]);
 
-        $staffAdmin1 = User::firstOrCreate(
-            ['email' => 'staff1_admin1@example.com'],
+        $figmaStaff = [
             [
-                'phone' => '01011111112',
-                'password' => 'password123',
-                'role' => UserScope::ADMIN,
-                'manager_id' => $admin1->id,
-                'user_active' => UserActive::ACTIVE,
-            ]
-        );
-        $staffAdmin1->update(['manager_id' => $admin1->id]);
-        $staffAdmin1->syncRoles([$adminSupportRole]);
-
-        // 5. Seed Admin 2 and staff
-        $admin2 = User::firstOrCreate(
-            ['email' => 'admin2@example.com'],
+                'name' => 'محمد أحمد',
+                'email' => 'commercial@baytfolio.com',
+                'phone' => '01012345601',
+                'role' => $commercialAdminRole,
+                'status' => UserActive::ACTIVE,
+                'last_login_at' => '2026-02-26 09:30:00',
+            ],
             [
-                'phone' => '01022222221',
-                'password' => 'password123',
-                'role' => UserScope::ADMIN,
-                'manager_id' => null,
-                'user_active' => UserActive::ACTIVE,
-            ]
-        );
-        $admin2->syncRoles([$superAdminRole]);
-
-        $staffAdmin2 = User::firstOrCreate(
-            ['email' => 'staff1_admin2@example.com'],
+                'name' => 'سارة الشمعي',
+                'email' => 'operations@baytfolio.com',
+                'phone' => '01012345602',
+                'role' => $operationsAdminRole,
+                'status' => UserActive::ACTIVE,
+                'last_login_at' => '2026-02-07 21:45:00',
+            ],
             [
-                'phone' => '01022222222',
-                'password' => 'password123',
-                'role' => UserScope::ADMIN,
-                'manager_id' => $admin2->id,
-                'user_active' => UserActive::ACTIVE,
-            ]
-        );
-        $staffAdmin2->update(['manager_id' => $admin2->id]);
-        $staffAdmin2->syncRoles([$adminSupportRole]);
+                'name' => 'عمر الفاروق',
+                'email' => 'cms@baytfolio.com',
+                'phone' => '01012345603',
+                'role' => $cmsAdminRole,
+                'status' => UserActive::ACTIVE,
+                'last_login_at' => '2026-02-20 16:12:00',
+            ],
+            [
+                'name' => 'ياسمين الشريف',
+                'email' => 'moderation@baytfolio.com',
+                'phone' => '01012345604',
+                'role' => $moderatorRole,
+                'status' => UserActive::ACTIVE,
+                'last_login_at' => '2026-02-18 11:35:00',
+            ],
+            [
+                'name' => 'خالد العتيبي',
+                'email' => 'vendor.ops@baytfolio.com',
+                'phone' => '01012345605',
+                'role' => $commercialAdminRole,
+                'status' => UserActive::ACTIVE,
+                'last_login_at' => '2026-02-26 16:20:00',
+            ],
+            [
+                'name' => 'طارق محمود',
+                'email' => 'content.mod@baytfolio.com',
+                'phone' => '01012345606',
+                'role' => $moderatorRole,
+                'status' => UserActive::BLOCKED,
+                'last_login_at' => '2026-02-25 13:25:00',
+            ],
+            [
+                'name' => 'نورهان علي',
+                'email' => 'support.ops@baytfolio.com',
+                'phone' => '01012345607',
+                'role' => $operationsAdminRole,
+                'status' => UserActive::BLOCKED,
+                'last_login_at' => '2026-01-14 11:20:00',
+            ],
+        ];
 
-        // 6. Seed Vendor 1 and staff with team roles
+        foreach ($figmaStaff as $staffData) {
+            $staffUser = User::firstOrCreate(
+                ['email' => $staffData['email']],
+                [
+                    'name' => $staffData['name'],
+                    'phone' => $staffData['phone'],
+                    'password' => 'password123',
+                    'role' => UserScope::ADMIN,
+                    'manager_id' => $admin1->id,
+                    'user_active' => $staffData['status'],
+                    'last_login_at' => $staffData['last_login_at'],
+                ]
+            );
+            $staffUser->syncRoles([$staffData['role']]);
+        }
+
+        // 5. Seed Vendor 1 and staff with team roles
         $vendor1 = User::firstOrCreate(
             ['email' => 'vendor1@example.com'],
             [

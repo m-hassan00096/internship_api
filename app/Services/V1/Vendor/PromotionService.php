@@ -63,7 +63,7 @@ class PromotionService
             });
         }
 
-        $perPage = (int) ($filters['per_page'] ?? 15);
+        $perPage = (int) ($filters['perPage'] ?? 15);
 
         return $query->latest('id')->paginate($perPage);
     }
@@ -102,10 +102,10 @@ class PromotionService
     {
         $showroom = $this->showroomService->getShowroom($user);
 
-        $typeId = (int) ($data['promotion_type_id'] ?? $data['promotionTypeId']);
+        $typeId = (int) $data['promotionTypeId'];
         $days = (int) $data['days'];
-        $promotableType = $data['promotable_type'] ?? $data['promotableType'] ?? 'room';
-        $promotableId = (int) ($data['promotable_id'] ?? $data['promotableId']);
+        $promotableType = $data['promotableType'] ?? 'room';
+        $promotableId = (int) $data['promotableId'];
 
         // التحقق من نوع الترويج وأنه نشط
         $promotionType = PromotionType::query()->active()->find($typeId);

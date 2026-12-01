@@ -124,7 +124,7 @@ class RoomController extends Controller
             $request->user(),
             $id,
             $request->allFiles()['images'] ?? $request->validated('images'),
-            (bool) $request->validated('is_primary', false)
+            (bool) $request->validated('isPrimary', false)
         );
 
         return ApiResponse::success(

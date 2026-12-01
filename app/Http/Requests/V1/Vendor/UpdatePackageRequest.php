@@ -22,7 +22,7 @@ class UpdatePackageRequest extends FormRequest
                 foreach ($rooms as $index => $roomId) {
                     $formatted[] = [
                         'id' => (int) $roomId,
-                        'sort_order' => $index + 1,
+                        'sortOrder' => $index + 1,
                     ];
                 }
                 $this->merge(['rooms' => $formatted]);
@@ -42,10 +42,10 @@ class UpdatePackageRequest extends FormRequest
             'price' => ['nullable', 'numeric', 'min:0'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'status' => ['nullable', Rule::enum(PackageStatus::class)],
-            'current_step' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'currentStep' => ['nullable', 'integer', 'min:1', 'max:10'],
             'rooms' => ['sometimes', 'array', 'min:1'],
             'rooms.*.id' => ['required_with:rooms', 'integer', 'exists:rooms,id'],
-            'rooms.*.sort_order' => ['nullable', 'integer', 'min:0'],
+            'rooms.*.sortOrder' => ['nullable', 'integer', 'min:0'],
         ];
     }
 

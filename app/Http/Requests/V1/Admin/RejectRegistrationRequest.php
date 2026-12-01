@@ -2,29 +2,19 @@
 
 namespace App\Http\Requests\V1\Admin;
 
-use App\Enums\HttpStatusCode;
 use App\Enums\UserScope;
-use App\Helpers\ApiResponse;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
 class RejectRegistrationRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->role === UserScope::ADMIN;
-    }
-
-    protected function prepareForValidation(): void
-    {
-        $reason = $this->input('reason', $this->input('rejectionReason', $this->input('rejection_reason')));
-
-        if ($reason !== null) {
-            $this->merge([
-                'reason' => $reason,
-            ]);
+        $user = $this->user();
+        if (! $user || $user->role !== UserScope::ADMIN) {
+            return false;
         }
+
+        return $user->hasRole('Super Admin') || $user->can('reject vendor registrations');
     }
 
     /**
@@ -43,17 +33,7 @@ class RejectRegistrationRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'reason' => 'سبب الرفض',
+            'reason' => __('validation.attributes.reason'),
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(
-            ApiResponse::error(
-                $validator->errors()->first(),
-                HttpStatusCode::VALIDATION_ERROR
-            )
-        );
     }
 }

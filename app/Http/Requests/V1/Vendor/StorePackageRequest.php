@@ -15,7 +15,7 @@ class StorePackageRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // دعم استقبال rooms كمصفوفة أرقام [1, 2] أو مصفوفة كائنات [{'id': 1, 'sort_order': 1}]
+        // دعم استقبال rooms كمصفوفة أرقام [1, 2] أو مصفوفة كائنات [{'id': 1, 'sortOrder': 1}]
         if ($this->has('rooms') && is_array($this->input('rooms'))) {
             $rooms = $this->input('rooms');
             if (! empty($rooms) && (is_numeric($rooms[0]) || is_string($rooms[0]))) {
@@ -23,7 +23,7 @@ class StorePackageRequest extends FormRequest
                 foreach ($rooms as $index => $roomId) {
                     $formatted[] = [
                         'id' => (int) $roomId,
-                        'sort_order' => $index + 1,
+                        'sortOrder' => $index + 1,
                     ];
                 }
                 $this->merge(['rooms' => $formatted]);
@@ -43,10 +43,10 @@ class StorePackageRequest extends FormRequest
             'price' => ['nullable', 'numeric', 'min:0'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'status' => ['nullable', Rule::enum(PackageStatus::class)],
-            'current_step' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'currentStep' => ['nullable', 'integer', 'min:1', 'max:10'],
             'rooms' => ['required', 'array', 'min:1'],
             'rooms.*.id' => ['required', 'integer', 'exists:rooms,id'],
-            'rooms.*.sort_order' => ['nullable', 'integer', 'min:0'],
+            'rooms.*.sortOrder' => ['nullable', 'integer', 'min:0'],
         ];
     }
 

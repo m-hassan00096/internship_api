@@ -8,6 +8,7 @@ use App\Http\Requests\V1\Admin\ApproveRegistrationRequest;
 use App\Http\Requests\V1\Admin\ListVendorRegistrationsRequest;
 use App\Http\Requests\V1\Admin\RejectRegistrationRequest;
 use App\Http\Requests\V1\Admin\UpdateRegistrationStatusRequest;
+use App\Http\Requests\V1\Admin\ViewVendorRegistrationRequest;
 use App\Http\Resources\V1\Admin\VendorRegistrationDetailResource;
 use App\Http\Resources\V1\Admin\VendorRegistrationListResource;
 use App\Services\V1\Admin\VendorRegistrationService;
@@ -38,7 +39,7 @@ class VendorRegistrationController extends Controller
         ]);
     }
 
-    public function show(int|string $id): JsonResponse
+    public function show(ViewVendorRegistrationRequest $request, int|string $id): JsonResponse
     {
         $registration = $this->service->getDetails($id);
 

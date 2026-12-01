@@ -11,6 +11,7 @@ use App\Models\Room;
 use App\Models\RoomImage;
 use App\Models\Showroom;
 use App\Models\ShowroomContract;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -55,6 +56,19 @@ class VendorRoomTest extends TestCase
             ->assertJsonCount(1, 'data');
     }
 
+    public function test_can_list_active_tags(): void
+    {
+        Tag::factory()->create(['name' => ['ar' => 'مودرن', 'en' => 'Modern'], 'slug' => 'modern', 'is_active' => true]);
+        Tag::factory()->create(['is_active' => false]);
+
+        $response = $this->getJson(route('vendor.tags.index'));
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.slug', 'modern');
+    }
+
     public function test_vendor_can_list_their_rooms(): void
     {
         [$user, $showroom] = $this->createVendorWithShowroom();
@@ -83,16 +97,16 @@ class VendorRoomTest extends TestCase
         $category = Category::factory()->create();
 
         $payload = [
-            'category_id' => $category->id,
+            'categoryId' => $category->id,
             'name' => 'غرفة نوم ملكية مودرن',
             'sku' => 'ROYAL-BED-01',
             'warranty' => '3 سنوات ضمان',
             'description' => 'غرفة نوم مصنوعة من خشب الزان الطبيعي.',
             'price' => 25000.00,
-            'discount_type' => DiscountType::PERCENTAGE->value,
-            'discount_value' => 10.00,
-            'availability_status' => RoomAvailabilityStatus::AVAILABLE->value,
-            'preparation_days' => 10,
+            'discountType' => DiscountType::PERCENTAGE->value,
+            'discountValue' => 10.00,
+            'availabilityStatus' => RoomAvailabilityStatus::AVAILABLE->value,
+            'preparationDays' => 10,
         ];
 
         $response = $this->actingAs($user, 'web')
@@ -124,10 +138,10 @@ class VendorRoomTest extends TestCase
         ]);
 
         $payload = [
-            'category_id' => $category->id,
+            'categoryId' => $category->id,
             'name' => 'غرفة سادسة تتجاوز الحد',
             'price' => 10000.00,
-            'availability_status' => RoomAvailabilityStatus::AVAILABLE->value,
+            'availabilityStatus' => RoomAvailabilityStatus::AVAILABLE->value,
         ];
 
         $response = $this->actingAs($user, 'web')

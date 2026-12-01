@@ -83,6 +83,10 @@ class VendorRegistrationService
                 ? $status
                 : RegistrationStatus::from($status);
 
+            if ($registration->status === $resolvedStatus) {
+                return $registration;
+            }
+
             $registration->update([
                 'status' => $resolvedStatus,
             ]);
@@ -161,7 +165,9 @@ class VendorRegistrationService
                 'changed_by' => $adminUser?->id,
             ]);
 
-            Mail::to($user->email)->send(new VendorApprovedMail($setupUrl, $registration->vendor_name));
+            DB::afterCommit(function () use ($user, $setupUrl, $registration): void {
+                Mail::to($user->email)->send(new VendorApprovedMail($setupUrl, $registration->vendor_name));
+            });
 
             return [
                 'registration' => $registration,
@@ -194,7 +200,9 @@ class VendorRegistrationService
                 'changed_by' => $adminUser?->id,
             ]);
 
-            Mail::to($registration->email)->send(new VendorRejectedMail($registration->vendor_name, $reason));
+            DB::afterCommit(function () use ($registration, $reason): void {
+                Mail::to($registration->email)->send(new VendorRejectedMail($registration->vendor_name, $reason));
+            });
 
             return $registration;
         });

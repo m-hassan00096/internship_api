@@ -20,6 +20,7 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
     protected $fillable = [
+        'name',
         'avatar',
         'phone',
         'email',
@@ -29,6 +30,7 @@ class User extends Authenticatable
         'password',
         'user_active',
         'email_verified_at',
+        'last_login_at',
     ];
 
     protected $hidden = [
@@ -41,6 +43,7 @@ class User extends Authenticatable
         return [
             'role' => UserScope::class,
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'password' => 'hashed',
             'user_active' => UserActive::class,
         ];
