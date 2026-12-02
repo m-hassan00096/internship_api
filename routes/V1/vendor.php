@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\V1\Vendor\SetPasswordController;
 use App\Http\Controllers\Api\V1\Vendor\ShowroomController;
 use App\Http\Controllers\Api\V1\Vendor\TagController;
 use App\Http\Controllers\Api\V1\Vendor\VendorRegistrationController;
+use App\Http\Controllers\Api\V1\Vendor\VendorRoleController;
+use App\Http\Controllers\Api\V1\Vendor\VendorTeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('vendor')->group(function (): void {
@@ -126,6 +128,24 @@ Route::prefix('vendor')->group(function (): void {
                     Route::put('/{package}', [PackageController::class, 'update'])->whereNumber('package')->name('update');
                     Route::delete('/{package}', [PackageController::class, 'destroy'])->whereNumber('package')->name('destroy');
                     Route::patch('/{package}/status', [PackageController::class, 'changeStatus'])->whereNumber('package')->name('change-status');
+                });
+
+            Route::prefix('team')
+                ->name('vendor.team.')
+                ->group(function (): void {
+                    Route::get('/', [VendorTeamController::class, 'index'])->name('index');
+                    Route::post('/', [VendorTeamController::class, 'store'])->name('store');
+                    Route::put('/{member}', [VendorTeamController::class, 'update'])->whereNumber('member')->name('update');
+                    Route::delete('/{member}', [VendorTeamController::class, 'destroy'])->whereNumber('member')->name('destroy');
+                });
+
+            Route::prefix('roles')
+                ->name('vendor.roles.')
+                ->group(function (): void {
+                    Route::get('/', [VendorRoleController::class, 'index'])->name('index');
+                    Route::post('/', [VendorRoleController::class, 'store'])->name('store');
+                    Route::put('/{role}', [VendorRoleController::class, 'update'])->name('update');
+                    Route::delete('/{role}', [VendorRoleController::class, 'destroy'])->name('destroy');
                 });
         });
 });
