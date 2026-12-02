@@ -28,5 +28,6 @@ return [
         'not_found' => 'Package not found or does not belong to your showroom.',
         'invalid_rooms' => 'One or more selected rooms do not belong to your showroom.',
         'empty_rooms_cannot_publish' => 'Cannot publish a package without any included rooms.',
+        'price_required_to_publish' => 'Package price must be greater than zero before publishing.',
     ],
 ];
