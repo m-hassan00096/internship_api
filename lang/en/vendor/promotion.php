@@ -13,6 +13,8 @@ return [
         'home' => 'Home Page',
         'search' => 'Top of Search Results',
         'category' => 'Category Page',
+        'room' => 'Room',
+        'package' => 'Setup Package',
     ],
     'messages' => [
         'created' => 'Promotion request submitted successfully and is pending review.',
