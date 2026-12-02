@@ -36,7 +36,7 @@ class ShowroomVerificationResource extends JsonResource
                 'name' => $status?->name,
                 'label' => $status?->label(),
             ],
-            'isActive' => $isActive,
+            'isActive' => $isActive ? 1 : 0,
             'startAt' => $this->start_at?->toIso8601String(),
             'endAt' => $this->end_at?->toIso8601String(),
             'rejectReason' => $this->reject_reason,

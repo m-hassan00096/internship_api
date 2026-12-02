@@ -59,6 +59,7 @@ Route::prefix('vendor')->group(function (): void {
         ->name('vendor.showroom.')
         ->group(function (): void {
             Route::get('/', [ShowroomController::class, 'show'])->name('show');
+            Route::put('/update', [ShowroomController::class, 'update'])->name('update');
             Route::get('/contract', [ShowroomController::class, 'contract'])->name('contract');
             Route::get('/verification', [ShowroomController::class, 'verification'])->name('verification');
             Route::post('/verification', [ShowroomController::class, 'applyVerification'])->name('verification.apply');
