@@ -46,7 +46,7 @@ class RoomResource extends JsonResource
             'discountValue' => $this->discount_value ? (float) $this->discount_value : null,
             'discountAmount' => $this->discountAmount(),
             'finalPrice' => $this->finalPrice(),
-            'hasDiscount' => $this->hasDiscount(),
+            'hasDiscount' => $this->hasDiscount() ? 1 : 0,
             'availabilityStatus' => [
                 'value' => $availability?->value,
                 'name' => $availability?->name,
@@ -59,7 +59,7 @@ class RoomResource extends JsonResource
                 'label' => $status?->label(),
             ],
             'currentStep' => (int) $this->current_step,
-            'isPublished' => $this->isPublished(),
+            'isPublished' => $this->isPublished() ? 1 : 0,
             'publishedAt' => $this->published_at?->toIso8601String(),
             'category' => new CategoryResource($this->whenLoaded('category')),
             'tags' => TagResource::collection($this->whenLoaded('tags')),

@@ -7,12 +7,14 @@ use App\Enums\RoomStatus;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Vendor\ChangeRoomStatusRequest;
+use App\Http\Requests\V1\Vendor\ListVendorRoomsRequest;
 use App\Http\Requests\V1\Vendor\StoreRoomComponentRequest;
 use App\Http\Requests\V1\Vendor\StoreRoomRequest;
 use App\Http\Requests\V1\Vendor\UpdateRoomRequest;
 use App\Http\Requests\V1\Vendor\UploadRoomImagesRequest;
 use App\Http\Resources\V1\Vendor\RoomComponentResource;
 use App\Http\Resources\V1\Vendor\RoomImageResource;
+use App\Http\Resources\V1\Vendor\RoomListResource;
 use App\Http\Resources\V1\Vendor\RoomResource;
 use App\Services\V1\Vendor\RoomService;
 use Illuminate\Http\JsonResponse;
@@ -25,14 +27,16 @@ class RoomController extends Controller
     ) {}
 
     /**
-     * عرض قائمة الغرف لمعرض التاجر مع الفلترة والترقيم
+     * عرض قائمة الغرف لمعرض التاجر مع الكوتا والفلترة والترتيب والترقيم
      */
-    public function index(Request $request): JsonResponse
+    public function index(ListVendorRoomsRequest $request): JsonResponse
     {
-        $rooms = $this->service->listRooms($request->user(), $request->all());
+        $data = $this->service->getRoomsIndexData($request->user(), $request->validated());
+        $rooms = $data['paginator'];
 
         return ApiResponse::success([
-            'items' => RoomResource::collection($rooms->getCollection()),
+            'quota' => $data['quota'],
+            'items' => RoomListResource::collection($rooms->getCollection()),
             'pagination' => [
                 'currentPage' => $rooms->currentPage(),
                 'lastPage' => $rooms->lastPage(),
