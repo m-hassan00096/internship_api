@@ -75,7 +75,29 @@ class VendorReviewTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.pagination.total', 2)
-            ->assertJsonCount(2, 'data.items');
+            ->assertJsonPath('data.pagination.perPage', 5)
+            ->assertJsonCount(2, 'data.items')
+            ->assertJsonStructure([
+                'success',
+                'data' => [
+                    'items' => [
+                        '*' => [
+                            'id',
+                            'rating',
+                            'comment',
+                            'status' => ['value', 'label'],
+                            'isReplied',
+                            'replyStatus' => ['value', 'key', 'label'],
+                            'customer' => ['id', 'name'],
+                            'reviewable' => ['type', 'id', 'name'],
+                            'reply',
+                            'createdAt',
+                            'createdAtFormatted',
+                        ],
+                    ],
+                    'pagination' => ['currentPage', 'lastPage', 'perPage', 'total'],
+                ],
+            ]);
     }
 
     public function test_vendor_can_filter_reviews(): void
@@ -279,5 +301,74 @@ class VendorReviewTest extends TestCase
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors(['reply']);
+
+        // Exceeds 500 characters max limit
+        $this->actingAs($vendor, 'web')
+            ->postJson(route('vendor.reviews.reply.store', ['review' => $review->id]), [
+                'reply' => str_repeat('أ', 501),
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['reply']);
+    }
+
+    public function test_vendor_can_filter_reviews_by_reply_status_and_search_by_customer_or_room_name(): void
+    {
+        [$vendor, $showroom] = $this->createVendorWithShowroom();
+        $customer = User::factory()->create(['role' => UserScope::CLIENT, 'name' => 'أحمد محمود']);
+        $room = Room::factory()->create(['showrooms_id' => $showroom->id, 'name' => 'غرفة نوم ميلانو كونسويت']);
+
+        $repliedReview = Review::factory()->create([
+            'user_id' => $customer->id,
+            'showrooms_id' => $showroom->id,
+            'reviewable_type' => 'room',
+            'reviewable_id' => $room->id,
+            'rating' => 5,
+            'comment' => 'ممتازة جداً',
+        ]);
+        ReviewReply::factory()->create([
+            'reviews_id' => $repliedReview->id,
+            'user_id' => $vendor->id,
+        ]);
+
+        $pendingReplyReview = Review::factory()->forShowroom($showroom)->create([
+            'user_id' => User::factory()->create(['role' => UserScope::CLIENT, 'name' => 'سارة علي'])->id,
+            'rating' => 4,
+            'comment' => 'تجربة جيدة',
+        ]);
+
+        // Filter replied
+        $this->actingAs($vendor, 'web')
+            ->getJson(route('vendor.reviews.index', ['replyStatus' => 'replied']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $repliedReview->id)
+            ->assertJsonPath('data.items.0.isReplied', 1);
+
+        // Filter pending reply
+        $this->actingAs($vendor, 'web')
+            ->getJson(route('vendor.reviews.index', ['replyStatus' => 'pending']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $pendingReplyReview->id)
+            ->assertJsonPath('data.items.0.isReplied', 0);
+
+        // Search by customer name
+        $this->actingAs($vendor, 'web')
+            ->getJson(route('vendor.reviews.index', ['search' => 'أحمد محمود']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.customer.name', 'أحمد محمود');
+
+        // Search by room name + 'all' filters
+        $this->actingAs($vendor, 'web')
+            ->getJson(route('vendor.reviews.index', [
+                'search' => 'ميلانو كونسويت',
+                'rating' => 'all',
+                'reviewableType' => 'all',
+                'replyStatus' => 'all',
+            ]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.reviewable.name', 'غرفة نوم ميلانو كونسويت');
     }
 }
