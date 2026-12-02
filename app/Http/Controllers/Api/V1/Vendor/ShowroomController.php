@@ -6,6 +6,7 @@ use App\Enums\HttpStatusCode;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Vendor\ApplyVerificationRequest;
+use App\Http\Requests\V1\Vendor\UpdateShowroomRequest;
 use App\Http\Resources\V1\Vendor\ShowroomBranchResource;
 use App\Http\Resources\V1\Vendor\ShowroomContractResource;
 use App\Http\Resources\V1\Vendor\ShowroomResource;
@@ -33,6 +34,27 @@ class ShowroomController extends Controller
     }
 
     /**
+     * تحديث بيانات وهوية المعرض
+     */
+    public function update(UpdateShowroomRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        if ($request->hasFile('logo')) {
+            $data['logo'] = $request->file('logo');
+        }
+        if ($request->hasFile('coverImage')) {
+            $data['coverImage'] = $request->file('coverImage');
+        }
+
+        $showroom = $this->service->updateShowroom($request->user(), $data);
+
+        return ApiResponse::success(
+            new ShowroomResource($showroom),
+            __('vendor/showroom.messages.updated_success')
+        );
+    }
+
+    /**
      * عرض تفاصيل العقد والكوتا للمعرض
      */
     public function contract(Request $request): JsonResponse
@@ -45,15 +67,21 @@ class ShowroomController extends Controller
     }
 
     /**
-     * عرض آخر حالة أو طلب توثيق للمعرض
+     * عرض حالة التوثيق الحالية وسجل التوثيق للمعرض
      */
     public function verification(Request $request): JsonResponse
     {
-        $verification = $this->service->getLatestVerification($request->user());
+        $overview = $this->service->getVerificationOverview($request->user());
 
-        return ApiResponse::success(
-            $verification ? new ShowroomVerificationResource($verification) : null
-        );
+        return ApiResponse::success([
+            'isVerified' => $overview['isVerified'],
+            'monthlyPrice' => $overview['monthlyPrice'],
+            'current' => $overview['current']
+                ? new ShowroomVerificationResource($overview['current'])
+                : null,
+            'history' => ShowroomVerificationResource::collection($overview['history']),
+            'totalPaidAmount' => $overview['totalPaidAmount'],
+        ]);
     }
 
     /**

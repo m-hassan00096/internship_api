@@ -6,6 +6,8 @@ use App\Enums\ReviewStatus;
 use App\Exceptions\ReviewActionException;
 use App\Models\Review;
 use App\Models\ReviewReply;
+use App\Models\Room;
+use App\Models\Showroom;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -28,32 +30,45 @@ class ReviewService
         $query = $showroom->reviews()
             ->with(['user', 'reviewable', 'reply.user']);
 
-        if (isset($filters['status']) && $filters['status'] !== '') {
-            $query->where('status', $filters['status']);
+        if (isset($filters['status']) && $filters['status'] !== '' && $filters['status'] !== 'all') {
+            $query->where('status', (int) $filters['status']);
         }
 
-        if (! empty($filters['rating'])) {
+        if (isset($filters['replyStatus']) && $filters['replyStatus'] !== '' && $filters['replyStatus'] !== 'all') {
+            $replyStatus = strtolower((string) $filters['replyStatus']);
+            if ($replyStatus === 'replied' || $replyStatus === '1') {
+                $query->whereHas('reply');
+            } elseif ($replyStatus === 'pending' || $replyStatus === 'unreplied' || $replyStatus === '0') {
+                $query->whereDoesntHave('reply');
+            }
+        }
+
+        if (isset($filters['rating']) && $filters['rating'] !== '' && $filters['rating'] !== 'all') {
             $query->where('rating', (int) $filters['rating']);
         }
 
-        if (! empty($filters['reviewableType'])) {
+        if (isset($filters['reviewableType']) && $filters['reviewableType'] !== '' && $filters['reviewableType'] !== 'all') {
             $query->where('reviewable_type', $filters['reviewableType']);
         }
 
         if (! empty($filters['search'])) {
-            $search = $filters['search'];
+            $search = trim((string) $filters['search']);
             $query->where(function ($q) use ($search): void {
                 $q->where('comment', 'like', "%{$search}%")
                     ->orWhereHas('user', function ($uq) use ($search): void {
-                        $uq->where('phone', 'like', "%{$search}%")
+                        $uq->where('name', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%")
                             ->orWhere('email', 'like', "%{$search}%");
+                    })
+                    ->orWhereHasMorph('reviewable', [Room::class, Showroom::class], function ($mq) use ($search): void {
+                        $mq->where('name', 'like', "%{$search}%");
                     });
             });
         }
 
-        $perPage = (int) ($filters['perPage'] ?? 15);
+        $perPage = (int) ($filters['perPage'] ?? 5);
 
-        return $query->latest('id')->paginate($perPage);
+        return $query->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage);
     }
 
     /**

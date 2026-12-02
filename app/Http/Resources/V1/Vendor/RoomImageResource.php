@@ -23,7 +23,7 @@ class RoomImageResource extends JsonResource
             'url' => str_starts_with($this->image_path, 'http')
                 ? $this->image_path
                 : Storage::url($this->image_path),
-            'isPrimary' => (bool) $this->is_primary,
+            'isPrimary' => $this->is_primary ? 1 : 0,
             'sortOrder' => (int) $this->sort_order,
             'createdAt' => $this->created_at?->toIso8601String(),
         ];

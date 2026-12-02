@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Vendor;
 use App\Enums\HttpStatusCode;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\V1\Vendor\ListVendorReviewsRequest;
 use App\Http\Requests\V1\Vendor\StoreReviewReplyRequest;
 use App\Http\Requests\V1\Vendor\UpdateReviewReplyRequest;
 use App\Http\Resources\V1\Vendor\ReviewReplyResource;
@@ -22,11 +23,11 @@ class ReviewController extends Controller
     /**
      * استعراض قائمة تقييمات المعرض
      */
-    public function index(Request $request): JsonResponse
+    public function index(ListVendorReviewsRequest $request): JsonResponse
     {
         $reviews = $this->service->listReviews(
             $request->user(),
-            $request->query()
+            $request->validated()
         );
 
         return ApiResponse::success([

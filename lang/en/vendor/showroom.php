@@ -50,5 +50,12 @@ return [
     ],
     'attributes' => [
         'month' => 'Verification Period (Months)',
+        'name' => 'Showroom Name',
+        'business_type_id' => 'Business Type',
+        'bio' => 'Bio',
+        'phone' => 'Phone Number',
+        'whatsapp' => 'WhatsApp Number',
+        'logo' => 'Showroom Logo',
+        'cover_image' => 'Cover Image',
     ],
 ];

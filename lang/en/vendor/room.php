@@ -32,6 +32,7 @@ return [
         'invalid_action' => 'The requested action is invalid for this room.',
         'incomplete_wizard' => 'Cannot publish room before completing all setup steps, components, and images.',
         'primary_image_required' => 'At least one image must be set as the primary image for the room.',
+        'price_required_to_publish' => 'Room price must be greater than zero before publishing.',
         'image_not_found' => 'Room image not found.',
         'component_not_found' => 'Room component not found.',
     ],

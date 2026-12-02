@@ -53,19 +53,41 @@ class PromotionService
                 },
             ]);
 
-        if (isset($filters['status']) && $filters['status'] !== '') {
-            $query->where('status', $filters['status']);
+        if (isset($filters['status']) && $filters['status'] !== '' && $filters['status'] !== 'all') {
+            $status = strtolower((string) $filters['status']);
+            match ($status) {
+                'pending', (string) PromotionStatus::PENDING->value => $query->where('status', PromotionStatus::PENDING),
+                'approved', (string) PromotionStatus::APPROVED->value => $query->where('status', PromotionStatus::APPROVED),
+                'active', (string) PromotionStatus::ACTIVE->value => $query->where('status', PromotionStatus::ACTIVE),
+                'expired', (string) PromotionStatus::EXPIRED->value => $query->where('status', PromotionStatus::EXPIRED),
+                'rejected', (string) PromotionStatus::REJECTED->value => $query->where('status', PromotionStatus::REJECTED),
+                default => null,
+            };
         }
 
-        if (! empty($filters['placement'])) {
+        if (isset($filters['promotableType']) && $filters['promotableType'] !== '' && $filters['promotableType'] !== 'all') {
+            $query->where('promotable_type', $filters['promotableType']);
+        }
+
+        if (isset($filters['placement']) && $filters['placement'] !== '' && $filters['placement'] !== 'all') {
             $query->whereHas('promotionType', function ($q) use ($filters): void {
                 $q->where('placement', $filters['placement']);
             });
         }
 
-        $perPage = (int) ($filters['perPage'] ?? 15);
+        if (! empty($filters['search'])) {
+            $search = trim((string) $filters['search']);
+            $query->whereHasMorph('promotable', [Room::class, Package::class], function ($mq) use ($search): void {
+                $mq->where(function ($sq) use ($search): void {
+                    $sq->where('name', 'like', "%{$search}%")
+                        ->orWhere('sku', 'like', "%{$search}%");
+                });
+            });
+        }
 
-        return $query->latest('id')->paginate($perPage);
+        $perPage = (int) ($filters['perPage'] ?? 8);
+
+        return $query->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage);
     }
 
     /**

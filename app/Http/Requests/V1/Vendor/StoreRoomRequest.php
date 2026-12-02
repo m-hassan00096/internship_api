@@ -28,10 +28,10 @@ class StoreRoomRequest extends FormRequest
             'sku' => ['nullable', 'string', 'max:100'],
             'warranty' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'price' => ['required', 'numeric', 'min:0'],
+            'price' => ['nullable', 'numeric', 'min:0'],
             'discountType' => ['nullable', new Enum(DiscountType::class)],
             'discountValue' => ['nullable', 'numeric', 'min:0'],
-            'availabilityStatus' => ['required', new Enum(RoomAvailabilityStatus::class)],
+            'availabilityStatus' => ['nullable', new Enum(RoomAvailabilityStatus::class)],
             'preparationDays' => ['nullable', 'integer', 'min:0'],
             'currentStep' => ['nullable', 'integer', 'min:1', 'max:10'],
         ];
