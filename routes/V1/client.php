@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\V1\Client\HeaderController;
 use App\Http\Controllers\Api\V1\Client\HomeController;
 use App\Http\Controllers\Api\V1\Client\LoginController;
 use App\Http\Controllers\Api\V1\Client\LogoutController;
+use App\Http\Controllers\Api\V1\Client\RoomController;
+use App\Http\Controllers\Api\V1\Client\SearchController;
 use App\Http\Controllers\Api\V1\ResetPassword\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +17,8 @@ Route::prefix('client')->group(function (): void {
     Route::get('/home', HomeController::class)->name('client.home');
     Route::get('/header', HeaderController::class)->name('client.header');
     Route::get('/footer', FooterController::class)->name('client.footer');
+    Route::get('/search', SearchController::class)->name('client.search');
+    Route::get('/rooms/compare', [RoomController::class, 'compare'])->name('client.rooms.compare');
 
     Route::prefix('auth')->group(function (): void {
         Route::post('/login', LoginController::class)->name('login');
