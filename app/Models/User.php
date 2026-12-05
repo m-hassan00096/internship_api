@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -17,7 +18,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, HasRoles, Notifiable;
+    use HasApiTokens, HasFactory, HasRoles, Notifiable, SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -61,6 +62,14 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->user_active === UserActive::ACTIVE;
+    }
+
+    /**
+     * Determine whether the user has a usable password rather than OAuth-only sign-in.
+     */
+    public function hasUsablePassword(): bool
+    {
+        return $this->google_id === null || ! empty($this->phone);
     }
 
     /**

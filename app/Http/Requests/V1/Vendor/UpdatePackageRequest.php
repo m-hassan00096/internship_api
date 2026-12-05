@@ -3,6 +3,7 @@
 namespace App\Http\Requests\V1\Vendor;
 
 use App\Enums\PackageStatus;
+use App\Enums\UserScope;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,7 +11,7 @@ class UpdatePackageRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->role === UserScope::VENDOR;
     }
 
     protected function prepareForValidation(): void
@@ -38,12 +39,12 @@ class UpdatePackageRequest extends FormRequest
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'sku' => ['nullable', 'string', 'max:100'],
-            'description' => ['sometimes', 'required', 'string'],
+            'description' => ['nullable', 'string'],
             'price' => ['nullable', 'numeric', 'min:0'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'status' => ['nullable', Rule::enum(PackageStatus::class)],
             'currentStep' => ['nullable', 'integer', 'min:1', 'max:10'],
-            'rooms' => ['sometimes', 'array', 'min:1'],
+            'rooms' => ['sometimes', 'nullable', 'array'],
             'rooms.*.id' => ['required_with:rooms', 'integer', 'exists:rooms,id'],
             'rooms.*.sortOrder' => ['nullable', 'integer', 'min:0'],
         ];

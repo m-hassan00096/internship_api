@@ -22,7 +22,7 @@ class TagResource extends JsonResource
             'name' => $this->localizedName(),
             'slug' => $this->slug,
             'image' => $this->image_path ? Storage::disk('public')->url($this->image_path) : null,
-            'isActive' => (bool) $this->is_active,
+            'isActive' => $this->is_active ? 1 : 0,
             'sortOrder' => (int) $this->sort_order,
         ];
     }

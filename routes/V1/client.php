@@ -2,13 +2,29 @@
 <?php
 
 use App\Enums\UserScope;
+use App\Http\Controllers\Api\V1\Client\ContactInfoController;
+use App\Http\Controllers\Api\V1\Client\FooterController;
 use App\Http\Controllers\Api\V1\Client\GoogleAuthClientController;
+use App\Http\Controllers\Api\V1\Client\HeaderController;
+use App\Http\Controllers\Api\V1\Client\HomeController;
 use App\Http\Controllers\Api\V1\Client\LoginController;
 use App\Http\Controllers\Api\V1\Client\LogoutController;
+use App\Http\Controllers\Api\V1\Client\PageController;
+use App\Http\Controllers\Api\V1\Client\ProfileController;
+use App\Http\Controllers\Api\V1\Client\RoomController;
+use App\Http\Controllers\Api\V1\Client\SearchController;
 use App\Http\Controllers\Api\V1\ResetPassword\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('client')->group(function (): void {
+    Route::get('/home', HomeController::class)->name('client.home');
+    Route::get('/header', HeaderController::class)->name('client.header');
+    Route::get('/footer', FooterController::class)->name('client.footer');
+    Route::get('/search', SearchController::class)->name('client.search');
+    Route::get('/rooms/compare', [RoomController::class, 'compare'])->name('client.rooms.compare');
+    Route::get('/contact-info', ContactInfoController::class)->name('client.contact-info');
+    Route::get('/pages/{slug}', PageController::class)->name('client.pages.show');
+
     Route::prefix('auth')->group(function (): void {
         Route::post('/login', LoginController::class)->name('login');
         Route::get('/google/redirect', [GoogleAuthClientController::class, 'redirect'])->name('client.auth.google.redirect');
@@ -30,4 +46,15 @@ Route::prefix('client')->group(function (): void {
             ->middleware('auth:web')
             ->name('logout');
     });
+
+    Route::middleware(['auth:web', 'scope:client'])
+        ->prefix('profile')
+        ->name('client.profile.')
+        ->group(function (): void {
+            Route::get('/', [ProfileController::class, 'show'])->name('show');
+            Route::match(['post', 'put'], '/update', [ProfileController::class, 'update'])->name('update');
+            Route::delete('/destroy/avatar', [ProfileController::class, 'destroyAvatar'])->name('avatar.destroy');
+            Route::put('/update-password', [ProfileController::class, 'updatePassword'])->name('password.update');
+            Route::delete('/destroy', [ProfileController::class, 'destroy'])->name('destroy');
+        });
 });

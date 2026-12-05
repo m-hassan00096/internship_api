@@ -11,9 +11,13 @@ use App\Models\ShowroomContract;
 use App\Models\ShowroomVerification;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 class ShowroomService
 {
+    public const MONTHLY_VERIFICATION_PRICE = 1500.00;
+
     /**
      * جلب المعرض التابع للمستخدم (سواء كان المالك أو موظف تابع للمالك)
      */
@@ -22,7 +26,7 @@ class ShowroomService
         $ownerId = $user->manager_id ?? $user->id;
 
         $showroom = Showroom::query()
-            ->with(['businessType', 'activeContract', 'activeVerification', 'branches'])
+            ->with(['businessType', 'activeVerification'])
             ->where('user_id', $ownerId)
             ->first();
 
@@ -34,11 +38,65 @@ class ShowroomService
     }
 
     /**
-     * جلب تفاصيل العقد الساري للمعرض
+     * تحديث بيانات وهوية المعرض (الصور، الاسم، النشاط، النبذة، التواصل)
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function updateShowroom(User $user, array $data): Showroom
+    {
+        $showroom = $this->getShowroom($user);
+
+        $payload = [];
+
+        if (array_key_exists('name', $data)) {
+            $payload['name'] = $data['name'];
+        }
+
+        if (array_key_exists('businessTypeId', $data)) {
+            $payload['business_type_id'] = $data['businessTypeId'];
+        }
+
+        if (array_key_exists('bio', $data)) {
+            $payload['bio'] = $data['bio'];
+        }
+
+        if (array_key_exists('phone', $data)) {
+            $payload['phone'] = $data['phone'];
+        }
+
+        if (array_key_exists('whatsapp', $data)) {
+            $payload['whatsapp'] = $data['whatsapp'];
+        }
+
+        if (array_key_exists('logo', $data)) {
+            $payload['logo'] = $this->resolveMediaUpdate(
+                $data['logo'],
+                $showroom->logo,
+                'showrooms/'.$showroom->id.'/logo'
+            );
+        }
+
+        if (array_key_exists('coverImage', $data)) {
+            $payload['cover_image'] = $this->resolveMediaUpdate(
+                $data['coverImage'],
+                $showroom->cover_image,
+                'showrooms/'.$showroom->id.'/cover'
+            );
+        }
+
+        if ($payload !== []) {
+            $showroom->update($payload);
+        }
+
+        return $this->getShowroom($user);
+    }
+
+    /**
+     * جلب تفاصيل العقد الساري للمعرض مع نسب الاستخدام
      */
     public function getContract(User $user): ShowroomContract
     {
-        $showroom = $this->getShowroom($user);
+        $showroom = $this->getShowroom($user)->loadCount(['rooms', 'packages']);
 
         $contract = $showroom->activeContract()->first()
             ?? $showroom->contracts()->first();
@@ -47,13 +105,15 @@ class ShowroomService
             throw new ShowroomActionException(__('vendor/showroom.errors.no_active_contract'));
         }
 
+        $contract->setRelation('showroom', $showroom);
+
         return $contract;
     }
 
     /**
      * تقديم طلب توثيق جديد للمعرض بالعلامة الزرقاء
      */
-    public function applyVerification(User $user, int $month, float $monthlyPrice = 500.00): ShowroomVerification
+    public function applyVerification(User $user, int $month, float $monthlyPrice = self::MONTHLY_VERIFICATION_PRICE): ShowroomVerification
     {
         $showroom = $this->getShowroom($user);
 
@@ -90,6 +150,35 @@ class ShowroomService
     }
 
     /**
+     * جلب حالة التوثيق الحالية وسجل التوثيق وإجمالي المدفوعات
+     *
+     * @return array{
+     *     isVerified: int,
+     *     monthlyPrice: float,
+     *     current: ShowroomVerification|null,
+     *     history: Collection<int, ShowroomVerification>,
+     *     totalPaidAmount: float
+     * }
+     */
+    public function getVerificationOverview(User $user): array
+    {
+        $showroom = $this->getShowroom($user);
+        $verifications = $showroom->verifications()->get();
+
+        $totalPaidAmount = (float) $verifications
+            ->where('status', VerificationStatus::APPROVED)
+            ->sum('total_amount');
+
+        return [
+            'isVerified' => $showroom->isVerified() ? 1 : 0,
+            'monthlyPrice' => self::MONTHLY_VERIFICATION_PRICE,
+            'current' => $showroom->activeVerification ?? $verifications->first(),
+            'history' => $verifications,
+            'totalPaidAmount' => $totalPaidAmount,
+        ];
+    }
+
+    /**
      * جلب فروع المعرض
      *
      * @return Collection<int, ShowroomBranch>
@@ -114,5 +203,21 @@ class ShowroomService
         }
 
         return $branch;
+    }
+
+    /**
+     * حفظ صورة مرفوعة جديدة وحذف القديمة إن كانت محلية.
+     */
+    private function resolveMediaUpdate(mixed $incoming, ?string $currentPath, string $directory): ?string
+    {
+        if ($incoming instanceof UploadedFile) {
+            if ($currentPath && ! str_starts_with($currentPath, 'http')) {
+                Storage::disk('public')->delete($currentPath);
+            }
+
+            return $incoming->store($directory, 'public');
+        }
+
+        return $incoming !== null ? (string) $incoming : null;
     }
 }

@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ContractStatus;
 use App\Enums\PackageStatus;
 use App\Enums\UserScope;
 use App\Models\Package;
 use App\Models\Room;
 use App\Models\Showroom;
+use App\Models\ShowroomContract;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -62,6 +64,38 @@ class VendorPackageTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.pagination.total', 2)
+            ->assertJsonPath('data.pagination.perPage', 8)
+            ->assertJsonCount(2, 'data.items')
+            ->assertJsonStructure([
+                'success',
+                'data' => [
+                    'quota' => ['used', 'max', 'remaining'],
+                    'items' => [
+                        '*' => [
+                            'id',
+                            'name',
+                            'sku',
+                            'image',
+                            'roomsCount',
+                            'price',
+                            'status' => ['value', 'name', 'label'],
+                            'updatedAt',
+                            'updatedAtFormatted',
+                        ],
+                    ],
+                    'pagination' => ['currentPage', 'lastPage', 'perPage', 'total'],
+                ],
+            ]);
+
+        // Verify status=0 (DRAFT) and status=all filtering
+        $this->actingAs($vendor, 'web')
+            ->getJson(route('vendor.packages.index', ['status' => 0]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items');
+
+        $this->actingAs($vendor, 'web')
+            ->getJson(route('vendor.packages.index', ['status' => 'all']))
+            ->assertOk()
             ->assertJsonCount(2, 'data.items');
     }
 
@@ -93,6 +127,10 @@ class VendorPackageTest extends TestCase
             ->assertJsonPath('data.name', 'باكدج شقة العروسة سوبر لوكس')
             ->assertJsonPath('data.price', 60000)
             ->assertJsonPath('data.totalRoomsPrice', 70000)
+            ->assertJsonPath('data.savingsAmount', 10000)
+            ->assertJsonPath('data.savingsPercentage', 14)
+            ->assertJsonPath('data.isPublished', 1)
+            ->assertJsonPath('data.hasUnpublishedRooms', 1)
             ->assertJsonCount(2, 'data.rooms');
 
         $this->assertDatabaseHas('packages', [
@@ -200,5 +238,48 @@ class VendorPackageTest extends TestCase
 
         $this->assertEquals(PackageStatus::PUBLISHED, $package->fresh()->status);
         $this->assertNotNull($package->fresh()->published_at);
+    }
+
+    public function test_vendor_can_create_step_one_package_draft_without_rooms_and_respects_contract_limit(): void
+    {
+        [$vendor, $showroom] = $this->createVendorWithShowroom();
+
+        ShowroomContract::factory()->create([
+            'showrooms_id' => $showroom->id,
+            'status' => ContractStatus::ACTIVE,
+            'started_at' => now()->subMonth(),
+            'end_at' => now()->addYear(),
+            'max_packages' => 1,
+        ]);
+
+        // Step 1: only basic info, no rooms or price yet
+        $step1Response = $this->actingAs($vendor, 'web')
+            ->postJson(route('vendor.packages.store'), [
+                'name' => 'باقة تجهيز خطوة أولى',
+                'sku' => 'PKG-STEP-1',
+                'currentStep' => 1,
+            ]);
+
+        $step1Response->assertCreated()
+            ->assertJsonPath('data.status.value', PackageStatus::DRAFT->value)
+            ->assertJsonPath('data.isPublished', 0);
+
+        $packageId = $step1Response->json('data.id');
+
+        // Cannot publish without rooms
+        $this->actingAs($vendor, 'web')
+            ->patchJson(route('vendor.packages.change-status', ['package' => $packageId]), [
+                'status' => PackageStatus::PUBLISHED->value,
+            ])
+            ->assertBadRequest()
+            ->assertJsonPath('message', __('vendor/package.errors.empty_rooms_cannot_publish'));
+
+        // Contract max_packages limit reached (1/1)
+        $this->actingAs($vendor, 'web')
+            ->postJson(route('vendor.packages.store'), [
+                'name' => 'باقة ثانية تتجاوز الحد',
+            ])
+            ->assertForbidden()
+            ->assertJsonPath('message', __('vendor/showroom.errors.package_limit_exceeded'));
     }
 }

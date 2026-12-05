@@ -23,8 +23,8 @@ class ShowroomBranchResource extends JsonResource
             'address' => $this->address,
             'phone' => $this->phone,
             'whatsapp' => $this->whatsapp,
-            'isMain' => (bool) $this->is_main,
-            'isActive' => (bool) $this->is_active,
+            'isMain' => $this->is_main ? 1 : 0,
+            'isActive' => $this->is_active ? 1 : 0,
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

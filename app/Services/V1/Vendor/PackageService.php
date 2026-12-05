@@ -4,7 +4,9 @@ namespace App\Services\V1\Vendor;
 
 use App\Enums\PackageStatus;
 use App\Exceptions\PackageActionException;
+use App\Exceptions\ShowroomLimitExceededException;
 use App\Models\Package;
+use App\Models\Showroom;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
@@ -18,7 +20,7 @@ class PackageService
     ) {}
 
     /**
-     * قائمة باقات المعرض مع الفلترة والترقيم
+     * قائمة باقات المعرض مع الفلترة والترتيب والترقيم
      *
      * @param  array<string, mixed>  $filters
      */
@@ -26,25 +28,29 @@ class PackageService
     {
         $showroom = $this->showroomService->getShowroom($user);
 
-        $query = $showroom->packages()
-            ->with(['rooms.primaryImage'])
-            ->withCount('rooms');
+        return $this->paginateShowroomPackages($showroom, $filters);
+    }
 
-        if (isset($filters['status']) && $filters['status'] !== '') {
-            $query->where('status', $filters['status']);
-        }
+    /**
+     * جلب قائمة باقات المعرض مع الكوتا لشاشة الجدول
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{quota: array{used: int, max: int, remaining: int}, paginator: LengthAwarePaginator}
+     */
+    public function getPackagesIndexData(User $user, array $filters = []): array
+    {
+        $showroom = $this->showroomService->getShowroom($user);
+        $usedPackages = $showroom->packages()->count();
+        $maxPackages = (int) ($showroom->activeContract?->max_packages ?? 0);
 
-        if (! empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function ($q) use ($search): void {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%");
-            });
-        }
-
-        $perPage = (int) ($filters['perPage'] ?? 15);
-
-        return $query->latest('id')->paginate($perPage);
+        return [
+            'quota' => [
+                'used' => $usedPackages,
+                'max' => $maxPackages,
+                'remaining' => max(0, $maxPackages - $usedPackages),
+            ],
+            'paginator' => $this->paginateShowroomPackages($showroom, $filters),
+        ];
     }
 
     /**
@@ -67,7 +73,7 @@ class PackageService
     }
 
     /**
-     * إنشاء باقة جديدة
+     * إنشاء باقة جديدة (دعم الخطوة الأولى كمسودة بدون غرف أو إنشاء كامل)
      *
      * @param  array<string, mixed>  $data
      */
@@ -75,23 +81,39 @@ class PackageService
     {
         $showroom = $this->showroomService->getShowroom($user);
 
-        // التحقق من أن جميع الغرف تابعة لمعرض التاجر
-        $roomsData = $data['rooms'] ?? [];
-        $roomIds = collect($roomsData)->pluck('id')->unique();
+        $contract = $showroom->activeContract;
+        if ($contract && $contract->max_packages > 0) {
+            $currentPackagesCount = $showroom->packages()->count();
+            if ($currentPackagesCount >= $contract->max_packages) {
+                throw new ShowroomLimitExceededException(__('vendor/showroom.errors.package_limit_exceeded'));
+            }
+        }
 
-        $validCount = $showroom->rooms()->whereIn('id', $roomIds)->count();
-        if ($validCount !== $roomIds->count()) {
-            throw new PackageActionException(__('vendor/package.errors.invalid_rooms'));
+        $roomsData = $data['rooms'] ?? [];
+        if ($roomsData !== []) {
+            $roomIds = collect($roomsData)->pluck('id')->unique();
+            $validCount = $showroom->rooms()->whereIn('id', $roomIds)->count();
+            if ($validCount !== $roomIds->count()) {
+                throw new PackageActionException(__('vendor/package.errors.invalid_rooms'));
+            }
+        }
+
+        $status = isset($data['status'])
+            ? ($data['status'] instanceof PackageStatus ? $data['status'] : PackageStatus::from((int) $data['status']))
+            : PackageStatus::DRAFT;
+
+        if ($status === PackageStatus::PUBLISHED) {
+            $this->ensureReadyToPublish(
+                null,
+                isset($data['price']) ? (float) $data['price'] : 0.0,
+                count($roomsData)
+            );
         }
 
         $imagePath = null;
         if (isset($data['image']) && $data['image'] instanceof UploadedFile) {
             $imagePath = $data['image']->store('packages', 'public');
         }
-
-        $status = isset($data['status'])
-            ? ($data['status'] instanceof PackageStatus ? $data['status'] : PackageStatus::from((int) $data['status']))
-            : PackageStatus::DRAFT;
 
         $publishedAt = $status === PackageStatus::PUBLISHED ? now() : null;
 
@@ -100,7 +122,7 @@ class PackageService
             $package = $showroom->packages()->create([
                 'name' => $data['name'],
                 'sku' => $data['sku'] ?? null,
-                'description' => $data['description'],
+                'description' => $data['description'] ?? '',
                 'image_path' => $imagePath,
                 'price' => $data['price'] ?? null,
                 'status' => $status,
@@ -108,14 +130,16 @@ class PackageService
                 'published_at' => $publishedAt,
             ]);
 
-            $attach = [];
-            foreach ($roomsData as $index => $item) {
-                $attach[$item['id']] = [
-                    'sort_order' => $item['sortOrder'] ?? ($index + 1),
-                ];
-            }
+            if ($roomsData !== []) {
+                $attach = [];
+                foreach ($roomsData as $index => $item) {
+                    $attach[$item['id']] = [
+                        'sort_order' => $item['sortOrder'] ?? ($index + 1),
+                    ];
+                }
 
-            $package->rooms()->attach($attach);
+                $package->rooms()->attach($attach);
+            }
 
             return $package->load(['rooms.primaryImage'])->loadCount('rooms');
         });
@@ -131,8 +155,7 @@ class PackageService
         $package = $this->getPackage($user, $id);
         $showroom = $this->showroomService->getShowroom($user);
 
-        // إذا تم إرسال غرف جديدة، نتحقق من ملكيتها للمعرض
-        if (isset($data['rooms'])) {
+        if (isset($data['rooms']) && $data['rooms'] !== []) {
             $roomsData = $data['rooms'];
             $roomIds = collect($roomsData)->pluck('id')->unique();
 
@@ -142,7 +165,6 @@ class PackageService
             }
         }
 
-        // معالجة تحديث الصورة
         if (isset($data['image']) && $data['image'] instanceof UploadedFile) {
             if ($package->image_path && Storage::disk('public')->exists($package->image_path)) {
                 Storage::disk('public')->delete($package->image_path);
@@ -155,13 +177,26 @@ class PackageService
                 ? $data['status']
                 : PackageStatus::from((int) $data['status']);
 
-            if ($newStatus === PackageStatus::PUBLISHED && is_null($package->published_at)) {
-                $data['published_at'] = now();
+            if ($newStatus === PackageStatus::PUBLISHED) {
+                $effectivePrice = array_key_exists('price', $data)
+                    ? (float) ($data['price'] ?? 0)
+                    : (float) ($package->price ?? 0);
+                $effectiveRoomsCount = isset($data['rooms']) ? count($data['rooms']) : null;
+
+                $this->ensureReadyToPublish($package, $effectivePrice, $effectiveRoomsCount);
+
+                if (is_null($package->published_at)) {
+                    $data['published_at'] = now();
+                }
             }
             $data['status'] = $newStatus;
         }
 
         return DB::transaction(function () use ($package, $data) {
+            if (array_key_exists('description', $data) && $data['description'] === null) {
+                $data['description'] = '';
+            }
+
             if (array_key_exists('currentStep', $data)) {
                 $data['current_step'] = $data['currentStep'];
                 unset($data['currentStep']);
@@ -169,7 +204,7 @@ class PackageService
 
             $package->update(collect($data)->except(['rooms', 'image'])->all());
 
-            if (isset($data['rooms'])) {
+            if (array_key_exists('rooms', $data) && is_array($data['rooms'])) {
                 $sync = [];
                 foreach ($data['rooms'] as $index => $item) {
                     $sync[$item['id']] = [
@@ -204,8 +239,8 @@ class PackageService
     {
         $package = $this->getPackage($user, $id);
 
-        if ($status === PackageStatus::PUBLISHED && $package->rooms()->count() === 0) {
-            throw new PackageActionException(__('vendor/package.errors.empty_rooms_cannot_publish'));
+        if ($status === PackageStatus::PUBLISHED) {
+            $this->ensureReadyToPublish($package);
         }
 
         $update = ['status' => $status];
@@ -216,5 +251,64 @@ class PackageService
         $package->update($update);
 
         return $package->fresh(['rooms.primaryImage'])->loadCount('rooms');
+    }
+
+    /**
+     * تطبيق الفلاتر والترتيب على باقات المعرض
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    private function paginateShowroomPackages(Showroom $showroom, array $filters = []): LengthAwarePaginator
+    {
+        $query = $showroom->packages()
+            ->withCount('rooms');
+
+        if (isset($filters['status']) && $filters['status'] !== '' && $filters['status'] !== 'all') {
+            $status = strtolower((string) $filters['status']);
+            if ($status === 'draft' || $status === (string) PackageStatus::DRAFT->value) {
+                $query->where('status', PackageStatus::DRAFT);
+            } elseif ($status === 'published' || $status === (string) PackageStatus::PUBLISHED->value) {
+                $query->where('status', PackageStatus::PUBLISHED);
+            } elseif ($status === 'archived' || $status === (string) PackageStatus::ARCHIVED->value) {
+                $query->where('status', PackageStatus::ARCHIVED);
+            }
+        }
+
+        if (! empty($filters['search'])) {
+            $search = trim((string) $filters['search']);
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('sku', 'like', "%{$search}%");
+            });
+        }
+
+        match ($filters['sortBy'] ?? 'latest') {
+            'oldest' => $query->orderBy('updated_at', 'asc')->orderBy('id', 'asc'),
+            'price_asc' => $query->orderBy('price', 'asc')->orderByDesc('id'),
+            'price_desc' => $query->orderBy('price', 'desc')->orderByDesc('id'),
+            'name_asc' => $query->orderBy('name', 'asc'),
+            'name_desc' => $query->orderBy('name', 'desc'),
+            default => $query->orderByDesc('updated_at')->orderByDesc('id'),
+        };
+
+        $perPage = (int) ($filters['perPage'] ?? 8);
+
+        return $query->paginate($perPage);
+    }
+
+    /**
+     * التحقق من جاهزية الباقة للنشر (وجود غرف وسعر أكبر من صفر).
+     */
+    private function ensureReadyToPublish(?Package $package, ?float $effectivePrice = null, ?int $incomingRoomsCount = null): void
+    {
+        $roomsCount = $incomingRoomsCount ?? ($package ? $package->rooms()->count() : 0);
+        if ($roomsCount === 0) {
+            throw new PackageActionException(__('vendor/package.errors.empty_rooms_cannot_publish'));
+        }
+
+        $price = $effectivePrice ?? (float) ($package?->price ?? 0);
+        if ($price <= 0) {
+            throw new PackageActionException(__('vendor/package.errors.price_required_to_publish'));
+        }
     }
 }

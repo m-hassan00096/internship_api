@@ -77,6 +77,27 @@ class RoleAndPermissionSeeder extends Seeder
             'update profile',
             'manage products',
             'manage staff',
+            'vendor.showroom.view',
+            'vendor.showroom.update',
+            'vendor.rooms.view',
+            'vendor.rooms.create',
+            'vendor.rooms.update',
+            'vendor.rooms.media',
+            'vendor.rooms.delete',
+            'vendor.packages.view',
+            'vendor.packages.create',
+            'vendor.packages.update',
+            'vendor.packages.media',
+            'vendor.packages.delete',
+            'vendor.reviews.view',
+            'vendor.reviews.reply',
+            'vendor.reviews.update_reply',
+            'vendor.promotions.create',
+            'vendor.promotions.view',
+            'vendor.team.view',
+            'vendor.team.invite',
+            'vendor.team.manage',
+            'vendor.contract.view',
         ];
 
         foreach ($vendorPermissions as $permission) {
@@ -262,29 +283,56 @@ class RoleAndPermissionSeeder extends Seeder
         setPermissionsTeamId($vendor1->id);
 
         $vendor1OwnerRole = Role::findOrCreate('Owner', 'web');
-        $vendor1OwnerRole->syncPermissions([
-            'view orders',
-            'create orders',
-            'update orders',
-            'manage products',
-            'manage staff',
-            'view profile',
-            'update profile',
-        ]);
+        $vendor1OwnerRole->syncPermissions(Permission::forVendor()->pluck('name')->all());
         $vendor1->syncRoles([$vendor1OwnerRole]);
 
-        $vendor1CashierRole = Role::findOrCreate('Cashier', 'web');
-        $vendor1CashierRole->syncPermissions([
-            'view orders',
-            'create orders',
-            'update orders',
-            'view profile',
-            'update profile',
+        $vendor1ManagerRole = Role::findOrCreate('Manager', 'web');
+        $vendor1ManagerRole->syncPermissions([
+            'vendor.showroom.view',
+            'vendor.showroom.update',
+            'vendor.rooms.view',
+            'vendor.rooms.create',
+            'vendor.rooms.update',
+            'vendor.rooms.media',
+            'vendor.rooms.delete',
+            'vendor.packages.view',
+            'vendor.packages.create',
+            'vendor.packages.update',
+            'vendor.packages.media',
+            'vendor.packages.delete',
+            'vendor.reviews.view',
+            'vendor.reviews.reply',
+            'vendor.reviews.update_reply',
+            'vendor.promotions.create',
+            'vendor.promotions.view',
+            'vendor.team.view',
+        ]);
+
+        $vendor1ContentRole = Role::findOrCreate('Content Editor', 'web');
+        $vendor1ContentRole->syncPermissions([
+            'vendor.showroom.view',
+            'vendor.showroom.update',
+            'vendor.rooms.view',
+            'vendor.rooms.create',
+            'vendor.rooms.update',
+            'vendor.rooms.media',
+            'vendor.packages.view',
+            'vendor.packages.create',
+            'vendor.packages.update',
+            'vendor.packages.media',
+        ]);
+
+        $vendor1ModeratorRole = Role::findOrCreate('Review Moderator', 'web');
+        $vendor1ModeratorRole->syncPermissions([
+            'vendor.reviews.view',
+            'vendor.reviews.reply',
+            'vendor.reviews.update_reply',
         ]);
 
         $cashier1 = User::firstOrCreate(
             ['email' => 'cashier1@example.com'],
             [
+                'name' => 'سارة محمد',
                 'phone' => '01033333332',
                 'password' => 'password123',
                 'role' => UserScope::VENDOR,
@@ -293,7 +341,7 @@ class RoleAndPermissionSeeder extends Seeder
             ]
         );
         $cashier1->update(['manager_id' => $vendor1->id]);
-        $cashier1->syncRoles([$vendor1CashierRole]);
+        $cashier1->syncRoles([$vendor1ManagerRole]);
 
         // 7. Seed Vendor 2 and staff with team roles
         $vendor2 = User::firstOrCreate(

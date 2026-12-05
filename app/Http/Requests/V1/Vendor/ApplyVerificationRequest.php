@@ -22,7 +22,7 @@ class ApplyVerificationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'month' => ['required', 'integer', 'in:1,3,6,12'],
+            'month' => ['required', 'integer', 'min:1', 'max:36'],
         ];
     }
 

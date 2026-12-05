@@ -7,6 +7,10 @@ return [
         'REJECTED' => 'Rejected & Hidden',
         'HIDDEN' => 'Hidden',
     ],
+    'reply_status' => [
+        'replied' => 'Replied',
+        'pending' => 'Pending Reply',
+    ],
     'messages' => [
         'created' => 'Review submitted successfully and is pending moderation.',
         'replied' => 'Showroom reply submitted successfully.',

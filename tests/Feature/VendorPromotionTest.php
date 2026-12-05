@@ -62,7 +62,8 @@ class VendorPromotionTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $activeType->id)
-            ->assertJsonPath('data.0.dailyPrice', 120);
+            ->assertJsonPath('data.0.dailyPrice', 120)
+            ->assertJsonPath('data.0.isActive', 1);
     }
 
     public function test_vendor_can_create_promotion_request_with_automatic_calculation(): void
@@ -93,7 +94,13 @@ class VendorPromotionTest extends TestCase
             ->assertJsonPath('data.days', 5)
             ->assertJsonPath('data.dailyPrice', 150)
             ->assertJsonPath('data.totalAmount', 750)
-            ->assertJsonPath('data.status.value', PromotionStatus::PENDING->value);
+            ->assertJsonPath('data.status.value', PromotionStatus::PENDING->value)
+            ->assertJsonMissingPath('data.startsAt')
+            ->assertJsonMissingPath('data.endsAt')
+            ->assertJsonMissingPath('data.remainingDays')
+            ->assertJsonMissingPath('data.rejectReason')
+            ->assertJsonMissingPath('data.reviewedAt')
+            ->assertJsonMissingPath('data.updatedAt');
 
         $this->assertDatabaseHas('promotions', [
             'showrooms_id' => $showroom->id,
@@ -200,7 +207,26 @@ class VendorPromotionTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonCount(3, 'data.items');
+            ->assertJsonPath('data.pagination.perPage', 8)
+            ->assertJsonCount(3, 'data.items')
+            ->assertJsonStructure([
+                'success',
+                'data' => [
+                    'items' => [
+                        '*' => [
+                            'id',
+                            'promotableType',
+                            'promotable',
+                            'promotionType' => ['id', 'name', 'placement', 'placementLabel'],
+                            'status' => ['value', 'name', 'label'],
+                            'isActive',
+                            'createdAt',
+                            'createdAtFormatted',
+                        ],
+                    ],
+                    'pagination' => ['currentPage', 'lastPage', 'perPage', 'total'],
+                ],
+            ]);
     }
 
     public function test_vendor_can_view_single_promotion_details(): void
@@ -321,5 +347,54 @@ class VendorPromotionTest extends TestCase
         $response->assertBadRequest()
             ->assertJsonPath('success', false)
             ->assertJsonPath('message', __('vendor/promotion.errors.promotable_not_published'));
+    }
+
+    public function test_vendor_can_filter_and_search_promotions_and_view_remaining_days(): void
+    {
+        [$user, $showroom] = $this->createVendorWithShowroom();
+        $roomType = PromotionType::factory()->create(['placement' => 'room', 'is_active' => true]);
+        $room = Room::factory()->create(['showrooms_id' => $showroom->id, 'name' => 'غرفة ميلانو', 'sku' => 'TRX-MLN-1', 'status' => RoomStatus::PUBLISHED]);
+        $package = Package::factory()->published()->create(['showrooms_id' => $showroom->id, 'name' => 'باقة المدينة العصرية', 'sku' => 'PKG-MOD-2']);
+
+        $activeRoomPromo = Promotion::factory()->active()->create([
+            'showrooms_id' => $showroom->id,
+            'promotable_type' => 'room',
+            'promotable_id' => $room->id,
+            'promotion_type_id' => $roomType->id,
+            'starts_at' => now()->subDays(2),
+            'ends_at' => now()->addDays(5),
+        ]);
+
+        $pendingPkgPromo = Promotion::factory()->create([
+            'showrooms_id' => $showroom->id,
+            'promotable_type' => 'package',
+            'promotable_id' => $package->id,
+            'promotion_type_id' => $roomType->id,
+            'status' => PromotionStatus::PENDING,
+        ]);
+
+        // Search by item name & SKU
+        $this->actingAs($user, 'web')
+            ->getJson(route('vendor.promotions.index', ['search' => 'TRX-MLN-1']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $activeRoomPromo->id)
+            ->assertJsonPath('data.items.0.isActive', 1);
+
+        // Filter by promotableType = package
+        $this->actingAs($user, 'web')
+            ->getJson(route('vendor.promotions.index', ['promotableType' => 'package', 'status' => 'all']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $pendingPkgPromo->id)
+            ->assertJsonPath('data.items.0.isActive', 0);
+
+        // Check remainingDays in details
+        $this->actingAs($user, 'web')
+            ->getJson(route('vendor.promotions.show', $activeRoomPromo->id))
+            ->assertOk()
+            ->assertJsonPath('data.remainingDays', 5)
+            ->assertJsonPath('data.isActive', 1)
+            ->assertJsonPath('data.promotionType.placementLabel', __('vendor/promotion.placements.room'));
     }
 }
