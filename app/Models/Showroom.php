@@ -107,6 +107,11 @@ class Showroom extends Model
         return $this->hasMany(Promotion::class, 'showrooms_id');
     }
 
+    public function directPromotions(): MorphMany
+    {
+        return $this->morphMany(Promotion::class, 'promotable');
+    }
+
     public function mainBranch(): HasOne
     {
         return $this->hasOne(ShowroomBranch::class, 'showrooms_id')
