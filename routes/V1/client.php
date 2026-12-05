@@ -2,13 +2,18 @@
 <?php
 
 use App\Enums\UserScope;
+use App\Http\Controllers\Api\V1\Client\FooterController;
 use App\Http\Controllers\Api\V1\Client\GoogleAuthClientController;
+use App\Http\Controllers\Api\V1\Client\HeaderController;
 use App\Http\Controllers\Api\V1\Client\LoginController;
 use App\Http\Controllers\Api\V1\Client\LogoutController;
 use App\Http\Controllers\Api\V1\ResetPassword\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('client')->group(function (): void {
+    Route::get('/header', HeaderController::class)->name('client.header');
+    Route::get('/footer', FooterController::class)->name('client.footer');
+
     Route::prefix('auth')->group(function (): void {
         Route::post('/login', LoginController::class)->name('login');
         Route::get('/google/redirect', [GoogleAuthClientController::class, 'redirect'])->name('client.auth.google.redirect');
