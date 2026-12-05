@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Client\HomeController;
 use App\Http\Controllers\Api\V1\Client\LoginController;
 use App\Http\Controllers\Api\V1\Client\LogoutController;
 use App\Http\Controllers\Api\V1\Client\PageController;
+use App\Http\Controllers\Api\V1\Client\ProfileController;
 use App\Http\Controllers\Api\V1\Client\RoomController;
 use App\Http\Controllers\Api\V1\Client\SearchController;
 use App\Http\Controllers\Api\V1\ResetPassword\PasswordResetController;
@@ -45,4 +46,15 @@ Route::prefix('client')->group(function (): void {
             ->middleware('auth:web')
             ->name('logout');
     });
+
+    Route::middleware(['auth:web', 'scope:client'])
+        ->prefix('profile')
+        ->name('client.profile.')
+        ->group(function (): void {
+            Route::get('/', [ProfileController::class, 'show'])->name('show');
+            Route::match(['post', 'put'], '/update', [ProfileController::class, 'update'])->name('update');
+            Route::delete('/destroy/avatar', [ProfileController::class, 'destroyAvatar'])->name('avatar.destroy');
+            Route::put('/update-password', [ProfileController::class, 'updatePassword'])->name('password.update');
+            Route::delete('/destroy', [ProfileController::class, 'destroy'])->name('destroy');
+        });
 });
