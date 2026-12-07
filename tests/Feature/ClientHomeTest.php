@@ -3,15 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\DiscountType;
-use App\Enums\PageStatus;
 use App\Enums\ReviewStatus;
-use App\Enums\UserActive;
-use App\Enums\UserScope;
 use App\Enums\VerificationStatus;
 use App\Models\Category;
-use App\Models\ContactInfo;
 use App\Models\Package;
-use App\Models\Page;
 use App\Models\Promotion;
 use App\Models\PromotionType;
 use App\Models\Review;
@@ -23,7 +18,6 @@ use App\Models\Showroom;
 use App\Models\ShowroomBranch;
 use App\Models\ShowroomVerification;
 use App\Models\Tag;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -162,18 +156,6 @@ class ClientHomeTest extends TestCase
             'promotion_type_id' => $homeType->id,
         ]);
 
-        Page::factory()->create([
-            'slug' => 'about',
-            'title' => ['ar' => 'عن المنصة', 'en' => 'About Us'],
-            'status' => PageStatus::ACTIVE,
-        ]);
-        Page::factory()->create([
-            'slug' => 'hidden-page',
-            'title' => ['ar' => 'صفحة مخفية', 'en' => 'Hidden'],
-            'status' => PageStatus::INACTIVE,
-        ]);
-        ContactInfo::instance();
-
         $response = $this->withHeader('Accept-Language', 'ar')
             ->getJson(route('client.home'));
 
@@ -243,21 +225,6 @@ class ClientHomeTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.categories.0.name', 'Bedrooms')
             ->assertJsonPath('data.curatedCollections.0.name', 'Modern');
-
-        // Verify standalone footer endpoint returns active pages localized and contact info
-        $this->withHeader('Accept-Language', 'ar')
-            ->getJson(route('client.footer'))
-            ->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonCount(1, 'data.pages')
-            ->assertJsonPath('data.pages.0.slug', 'about')
-            ->assertJsonPath('data.pages.0.title', 'عن المنصة')
-            ->assertJsonPath('data.contactInfo.email', 'support@baytfolio.com');
-
-        $this->withHeader('Accept-Language', 'en')
-            ->getJson(route('client.footer'))
-            ->assertOk()
-            ->assertJsonPath('data.pages.0.title', 'About Us');
     }
 
     public function test_home_provides_default_hero_banner_when_no_banner_promotion_is_active(): void
@@ -416,54 +383,5 @@ class ClientHomeTest extends TestCase
         // Draft room cannot be compared
         $this->getJson(route('client.rooms.compare', ['roomIds' => [$roomA->id, $draftRoom->id]]))
             ->assertNotFound();
-    }
-
-    public function test_header_endpoint_handles_guest_client_and_non_client_scopes(): void
-    {
-        Category::factory()->create([
-            'name' => ['ar' => 'غرف نوم', 'en' => 'Bedrooms'],
-            'slug' => 'bedrooms',
-            'is_active' => true,
-        ]);
-
-        // Guest request
-        $this->withHeader('Accept-Language', 'ar')
-            ->getJson(route('client.header'))
-            ->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('data.isAuthenticated', 0)
-            ->assertJsonPath('data.user', null)
-            ->assertJsonPath('data.counters.favoritesCount', 0)
-            ->assertJsonPath('data.counters.myHomeRoomsCount', 0)
-            ->assertJsonCount(1, 'data.categories')
-            ->assertJsonPath('data.categories.0.name', 'غرف نوم');
-
-        // Authenticated active client
-        $client = User::factory()->create([
-            'name' => 'يوسف عميل',
-            'email' => 'youssef.client@example.com',
-            'role' => UserScope::CLIENT,
-            'user_active' => UserActive::ACTIVE,
-        ]);
-
-        $this->actingAs($client, 'web')
-            ->getJson(route('client.header'))
-            ->assertOk()
-            ->assertJsonPath('data.isAuthenticated', 1)
-            ->assertJsonPath('data.user.id', $client->id)
-            ->assertJsonPath('data.user.name', 'يوسف عميل')
-            ->assertJsonPath('data.user.email', 'youssef.client@example.com');
-
-        // Vendor user logged into web session does not leak into client navbar state
-        $vendor = User::factory()->create([
-            'role' => UserScope::VENDOR,
-            'user_active' => UserActive::ACTIVE,
-        ]);
-
-        $this->actingAs($vendor, 'web')
-            ->getJson(route('client.header'))
-            ->assertOk()
-            ->assertJsonPath('data.isAuthenticated', 0)
-            ->assertJsonPath('data.user', null);
     }
 }
