@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Client\PageController;
 use App\Http\Controllers\Api\V1\Client\ProfileController;
 use App\Http\Controllers\Api\V1\Client\RoomController;
 use App\Http\Controllers\Api\V1\Client\SearchController;
+use App\Http\Controllers\Api\V1\Client\ShowroomController;
 use App\Http\Controllers\Api\V1\ResetPassword\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,16 @@ Route::prefix('client')->group(function (): void {
         ->group(function (): void {
             Route::get('/', [PackageController::class, 'index'])->name('index');
             Route::get('/{package}', [PackageController::class, 'show'])->whereNumber('package')->name('show');
+        });
+
+    Route::prefix('showrooms')
+        ->name('client.showrooms.')
+        ->group(function (): void {
+            Route::get('/', [ShowroomController::class, 'index'])->name('index');
+            Route::get('/{showroom}', [ShowroomController::class, 'show'])->name('show');
+            Route::post('/{showroom}/reviews', [ShowroomController::class, 'storeReview'])
+                ->middleware(['auth:web', 'scope:client'])
+                ->name('reviews.store');
         });
 
     Route::prefix('auth')->group(function (): void {
