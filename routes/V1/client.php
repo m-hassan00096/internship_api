@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Client\HomeController;
 use App\Http\Controllers\Api\V1\Client\LoginController;
 use App\Http\Controllers\Api\V1\Client\LogoutController;
 use App\Http\Controllers\Api\V1\Client\MyHomeController;
+use App\Http\Controllers\Api\V1\Client\PackageController;
 use App\Http\Controllers\Api\V1\Client\PageController;
 use App\Http\Controllers\Api\V1\Client\ProfileController;
 use App\Http\Controllers\Api\V1\Client\RoomController;
@@ -24,6 +25,13 @@ Route::prefix('client')->group(function (): void {
     Route::get('/rooms/compare', [RoomController::class, 'compare'])->name('client.rooms.compare');
     Route::get('/contact-info', ContactInfoController::class)->name('client.contact-info');
     Route::get('/pages/{slug}', PageController::class)->name('client.pages.show');
+
+    Route::prefix('packages')
+        ->name('client.packages.')
+        ->group(function (): void {
+            Route::get('/', [PackageController::class, 'index'])->name('index');
+            Route::get('/{package}', [PackageController::class, 'show'])->whereNumber('package')->name('show');
+        });
 
     Route::prefix('auth')->group(function (): void {
         Route::post('/login', LoginController::class)->name('login');

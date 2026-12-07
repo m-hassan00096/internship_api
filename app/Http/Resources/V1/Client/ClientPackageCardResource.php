@@ -48,11 +48,21 @@ class ClientPackageCardResource extends JsonResource
                 'phone' => $branch?->phone ?: $showroom->phone,
                 'whatsapp' => $branch?->whatsapp ?: $showroom->whatsapp,
             ] : null,
-            'rooms' => $rooms->map(static fn ($room): array => [
-                'id' => $room->id,
-                'name' => $room->name,
-                'categoryName' => $room->category?->localizedName(),
-            ])->values()->all(),
+            'rooms' => $rooms->map(static function ($room): array {
+                $item = [
+                    'id' => $room->id,
+                    'name' => $room->name,
+                    'categoryName' => $room->category?->localizedName(),
+                ];
+
+                if ($room->relationLoaded('primaryImage') || $room->relationLoaded('images')) {
+                    $roomImage = $room->primaryImage?->image_path
+                        ?? $room->images->first()?->image_path;
+                    $item['image'] = MediaUrl::from($roomImage);
+                }
+
+                return $item;
+            })->values()->all(),
         ];
     }
 }
