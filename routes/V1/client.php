@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Client\GoogleAuthClientController;
 use App\Http\Controllers\Api\V1\Client\HomeController;
 use App\Http\Controllers\Api\V1\Client\LoginController;
 use App\Http\Controllers\Api\V1\Client\LogoutController;
+use App\Http\Controllers\Api\V1\Client\MyHomeController;
 use App\Http\Controllers\Api\V1\Client\PageController;
 use App\Http\Controllers\Api\V1\Client\ProfileController;
 use App\Http\Controllers\Api\V1\Client\RoomController;
@@ -62,5 +63,23 @@ Route::prefix('client')->group(function (): void {
             Route::get('/', [FavoriteController::class, 'index'])->name('index');
             Route::post('/{room}', [FavoriteController::class, 'store'])->whereNumber('room')->name('store');
             Route::delete('/{room}', [FavoriteController::class, 'destroy'])->whereNumber('room')->name('destroy');
+        });
+
+    Route::middleware(['auth:web', 'scope:client'])
+        ->prefix('my-home')
+        ->name('client.my-home.')
+        ->group(function (): void {
+            Route::get('/', [MyHomeController::class, 'show'])->name('show');
+            Route::match(['put', 'patch'], '/', [MyHomeController::class, 'update'])->name('update');
+            Route::post('/spaces', [MyHomeController::class, 'storeSpace'])->name('spaces.store');
+            Route::match(['put', 'patch'], '/spaces/{space}', [MyHomeController::class, 'updateSpace'])
+                ->whereNumber('space')
+                ->name('spaces.update');
+            Route::delete('/spaces/{space}/room', [MyHomeController::class, 'clearSpaceRoom'])
+                ->whereNumber('space')
+                ->name('spaces.room.destroy');
+            Route::delete('/spaces/{space}', [MyHomeController::class, 'destroySpace'])
+                ->whereNumber('space')
+                ->name('spaces.destroy');
         });
 });

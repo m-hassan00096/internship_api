@@ -115,4 +115,12 @@ class User extends Authenticatable
         return $this->belongsToMany(Room::class, 'favorites', 'user_id', 'room_id')
             ->withTimestamps();
     }
+
+    /**
+     * خطة المنزل التقديرية لهذا العميل (My Home)
+     */
+    public function homePlan(): HasOne
+    {
+        return $this->hasOne(HomePlan::class, 'user_id');
+    }
 }
