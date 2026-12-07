@@ -87,7 +87,7 @@ class ClientComparisonRoomResource extends JsonResource
             'hasDiscount' => $this->hasDiscount() ? 1 : 0,
             'discountAmount' => $this->discountAmount(),
             'isLowestPrice' => (int) ($this->is_lowest_price ?? 0),
-            'isSaved' => 0,
+            'isSaved' => ! empty($this->is_saved) ? 1 : 0,
             'availabilityStatus' => [
                 'value' => $availability?->value,
                 'name' => $availability?->name,

@@ -29,7 +29,7 @@ class ClientRoomCardResource extends JsonResource
             'price' => $this->finalPrice(),
             'image' => MediaUrl::from($imagePath),
             'isPromoted' => $isPromoted ? 1 : 0,
-            'isSaved' => 0,
+            'isSaved' => ! empty($this->is_saved) ? 1 : 0,
             'ratingAvg' => round((float) ($this->reviews_avg ?? 0), 1),
             'category' => $this->category ? [
                 'id' => $this->category->id,

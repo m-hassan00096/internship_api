@@ -6,10 +6,14 @@ use App\Enums\PackageStatus;
 use App\Enums\PromotionStatus;
 use App\Enums\ReviewStatus;
 use App\Enums\ShowroomStatus;
+use App\Enums\UserActive;
+use App\Enums\UserScope;
 use App\Http\Resources\V1\Client\ClientComparisonRoomResource;
 use App\Models\Room;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ClientRoomService
@@ -18,7 +22,7 @@ class ClientRoomService
     {
         $now = now();
 
-        return Room::published()
+        $query = Room::published()
             ->whereHas('showroom', fn (Builder $q): Builder => $q->where('status', ShowroomStatus::ACTIVE))
             ->with([
                 'primaryImage',
@@ -43,6 +47,16 @@ class ClientRoomService
             ->withAvg([
                 'reviews as reviews_avg' => fn (Builder $q): Builder => $q->where('status', ReviewStatus::APPROVED),
             ], 'rating');
+
+        $user = Auth::guard('web')->user();
+
+        if ($user instanceof User && $user->role === UserScope::CLIENT && $user->user_active === UserActive::ACTIVE) {
+            $query->withExists([
+                'favoritedBy as is_saved' => fn (Builder $q): Builder => $q->where('users.id', $user->id),
+            ]);
+        }
+
+        return $query;
     }
 
     /**

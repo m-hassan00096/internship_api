@@ -3,6 +3,7 @@
 
 use App\Enums\UserScope;
 use App\Http\Controllers\Api\V1\Client\ContactInfoController;
+use App\Http\Controllers\Api\V1\Client\FavoriteController;
 use App\Http\Controllers\Api\V1\Client\GoogleAuthClientController;
 use App\Http\Controllers\Api\V1\Client\HomeController;
 use App\Http\Controllers\Api\V1\Client\LoginController;
@@ -52,5 +53,14 @@ Route::prefix('client')->group(function (): void {
             Route::delete('/destroy/avatar', [ProfileController::class, 'destroyAvatar'])->name('avatar.destroy');
             Route::put('/update-password', [ProfileController::class, 'updatePassword'])->name('password.update');
             Route::delete('/destroy', [ProfileController::class, 'destroy'])->name('destroy');
+        });
+
+    Route::middleware(['auth:web', 'scope:client'])
+        ->prefix('favorites')
+        ->name('client.favorites.')
+        ->group(function (): void {
+            Route::get('/', [FavoriteController::class, 'index'])->name('index');
+            Route::post('/{room}', [FavoriteController::class, 'store'])->whereNumber('room')->name('store');
+            Route::delete('/{room}', [FavoriteController::class, 'destroy'])->whereNumber('room')->name('destroy');
         });
 });

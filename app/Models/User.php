@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -104,5 +105,14 @@ class User extends Authenticatable
     public function reviewReplies(): HasMany
     {
         return $this->hasMany(ReviewReply::class, 'user_id');
+    }
+
+    /**
+     * الغرف المحفوظة في قائمة المفضلة لهذا المستخدم
+     */
+    public function favoriteRooms(): BelongsToMany
+    {
+        return $this->belongsToMany(Room::class, 'favorites', 'user_id', 'room_id')
+            ->withTimestamps();
     }
 }
