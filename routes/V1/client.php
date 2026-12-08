@@ -4,6 +4,7 @@
 use App\Enums\UserScope;
 use App\Http\Controllers\Api\V1\Client\CategoryController;
 use App\Http\Controllers\Api\V1\Client\ContactInfoController;
+use App\Http\Controllers\Api\V1\Client\FaqController;
 use App\Http\Controllers\Api\V1\Client\FavoriteController;
 use App\Http\Controllers\Api\V1\Client\GoogleAuthClientController;
 use App\Http\Controllers\Api\V1\Client\HomeController;
@@ -37,6 +38,7 @@ Route::prefix('client')->group(function (): void {
     });
 
     Route::get('/contact-info', ContactInfoController::class)->name('client.contact-info');
+    Route::get('/faqs', FaqController::class)->name('client.faqs.index');
     Route::get('/pages/{slug}', PageController::class)->name('client.pages.show');
 
     Route::prefix('packages')
