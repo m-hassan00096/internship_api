@@ -15,6 +15,7 @@ use App\Models\Package;
 use App\Models\Showroom;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ClientPackageService
@@ -101,16 +102,21 @@ class ClientPackageService
 
         $availableShowrooms = Showroom::query()
             ->whereIn('id', (clone $baseQuery)->select('showrooms_id'))
+            ->withCount([
+                'packages as packages_count' => fn (Builder $pq): Builder => $pq->where('status', PackageStatus::PUBLISHED),
+            ])
+            ->orderByDesc('packages_count')
             ->orderBy('name')
             ->get()
             ->map(static fn (Showroom $showroom): array => [
                 'id' => (int) $showroom->id,
                 'name' => $showroom->name,
+                'packagesCount' => (int) ($showroom->packages_count ?? 0),
             ])
             ->values()
             ->all();
 
-        $availableCategories = Category::active()
+        $categoryCollection = Category::active()
             ->whereHas('rooms', fn (Builder $rq): Builder => $rq
                 ->where('status', RoomStatus::PUBLISHED)
                 ->whereHas('packages', fn (Builder $pq): Builder => $pq
@@ -118,10 +124,27 @@ class ClientPackageService
                     ->whereHas('showroom', fn (Builder $sq): Builder => $sq->where('status', ShowroomStatus::ACTIVE))))
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get()
+            ->get();
+
+        $categoryPackageCounts = $categoryCollection->isEmpty()
+            ? collect()
+            : DB::table('package_rooms')
+                ->join('packages', 'packages.id', '=', 'package_rooms.packages_id')
+                ->join('rooms', 'rooms.id', '=', 'package_rooms.rooms_id')
+                ->join('showrooms', 'showrooms.id', '=', 'packages.showrooms_id')
+                ->where('packages.status', PackageStatus::PUBLISHED->value)
+                ->where('rooms.status', RoomStatus::PUBLISHED->value)
+                ->where('showrooms.status', ShowroomStatus::ACTIVE->value)
+                ->whereIn('rooms.category_id', $categoryCollection->pluck('id')->all())
+                ->groupBy('rooms.category_id')
+                ->select('rooms.category_id', DB::raw('COUNT(DISTINCT packages.id) as packages_count'))
+                ->pluck('packages_count', 'rooms.category_id');
+
+        $availableCategories = $categoryCollection
             ->map(static fn (Category $category): array => [
                 'id' => (int) $category->id,
                 'name' => $category->localizedName(),
+                'packagesCount' => (int) ($categoryPackageCounts->get($category->id) ?? 0),
             ])
             ->values()
             ->all();
@@ -144,6 +167,25 @@ class ClientPackageService
                     ->where('status', RoomStatus::PUBLISHED)
                     ->where('category_id', $categoryId));
             }
+        }
+
+        $roomsFilter = (string) ($filters['roomsCount'] ?? 'all');
+        if (in_array($roomsFilter, ['3', '4', '5'], true)) {
+            $query->whereHas('rooms', fn (Builder $rq): Builder => $rq->where('status', RoomStatus::PUBLISHED), '=', (int) $roomsFilter);
+        } elseif ($roomsFilter === '6+') {
+            $query->whereHas('rooms', fn (Builder $rq): Builder => $rq->where('status', RoomStatus::PUBLISHED), '>=', 6);
+        }
+
+        $material = isset($filters['material']) ? trim((string) $filters['material']) : null;
+        if ($material !== null && $material !== '') {
+            $query->whereHas('rooms', fn (Builder $rq): Builder => $rq
+                ->where('status', RoomStatus::PUBLISHED)
+                ->whereHas('components', fn (Builder $cq): Builder => $cq
+                    ->where('name', 'like', "%{$material}%")
+                    ->orWhere('description', 'like', "%{$material}%")
+                    ->orWhereHas('attributes', fn (Builder $aq): Builder => $aq
+                        ->where('value', 'like', "%{$material}%")
+                        ->orWhere('name', 'like', "%{$material}%"))));
         }
 
         $featuredCandidate = (clone $query)
@@ -292,6 +334,11 @@ class ClientPackageService
         END";
 
         match ($sort) {
+            'recommended' => $query
+                ->orderByDesc('is_promoted_order')
+                ->orderByRaw("{$savingsSql} DESC", [$publishedStatus, $publishedStatus])
+                ->orderByDesc('packages.published_at')
+                ->orderByDesc('packages.id'),
             'price_asc' => $query->orderByRaw("{$priceSql} ASC", [$publishedStatus])->orderByDesc('packages.id'),
             'price_desc' => $query->orderByRaw("{$priceSql} DESC", [$publishedStatus])->orderByDesc('packages.id'),
             'latest' => $query->orderByDesc('packages.published_at')->orderByDesc('packages.id'),

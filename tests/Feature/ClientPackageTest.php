@@ -96,6 +96,8 @@ class ClientPackageTest extends TestCase
             ->assertJsonPath('data.pagination.total', 2)
             ->assertJsonCount(2, 'data.filters.showrooms')
             ->assertJsonCount(3, 'data.filters.categories')
+            ->assertJsonPath('data.filters.showrooms.0.packagesCount', 1)
+            ->assertJsonPath('data.filters.categories.0.packagesCount', 2)
             ->assertJsonPath('data.featuredPackage.id', $pkgDiningBed->id)
             ->assertJsonPath('data.items.0.id', $pkgDiningBed->id)
             ->assertJsonPath('data.items.0.savings', 25000)
@@ -231,5 +233,86 @@ class ClientPackageTest extends TestCase
         // Draft or missing package returns 404
         $this->getJson(route('client.packages.show', $draftPackage->id))->assertNotFound();
         $this->getJson(route('client.packages.show', 999999))->assertNotFound();
+    }
+
+    public function test_packages_catalog_supports_rooms_count_material_and_recommended_sorting(): void
+    {
+        $category = Category::factory()->create(['is_active' => true]);
+        $showroom = Showroom::factory()->create(['name' => 'Atelier One']);
+
+        // Create 3-room package with 'زان أحمر' material
+        $threeRooms = Room::factory()->count(3)->published()->create([
+            'showrooms_id' => $showroom->id,
+            'category_id' => $category->id,
+            'price' => 50000,
+        ]);
+        $comp = RoomComponent::query()->create([
+            'rooms_id' => $threeRooms->first()->id,
+            'name' => 'سرير كينج',
+            'quantity' => 1,
+            'sort_order' => 1,
+        ]);
+        RoomComponentAttribute::query()->create([
+            'room_component_id' => $comp->id,
+            'name' => 'الخامة',
+            'value' => 'خشب زان أحمر طبيعي',
+            'sort_order' => 1,
+        ]);
+
+        $pkgThree = Package::factory()->create([
+            'showrooms_id' => $showroom->id,
+            'price' => 130000,
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now()->subDay(),
+        ]);
+        $pkgThree->rooms()->attach(
+            $threeRooms->mapWithKeys(static fn (Room $r, int $i): array => [$r->id => ['sort_order' => $i + 1]])->all()
+        );
+
+        // Create 6-room villa package promoted
+        $sixRooms = Room::factory()->count(6)->published()->create([
+            'showrooms_id' => $showroom->id,
+            'category_id' => $category->id,
+            'price' => 60000,
+        ]);
+        $pkgSix = Package::factory()->create([
+            'showrooms_id' => $showroom->id,
+            'price' => 330000,
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+        $pkgSix->rooms()->attach(
+            $sixRooms->mapWithKeys(static fn (Room $r, int $i): array => [$r->id => ['sort_order' => $i + 1]])->all()
+        );
+
+        $promoType = PromotionType::factory()->create(['placement' => 'home_banner', 'is_active' => true]);
+        Promotion::factory()->create([
+            'showrooms_id' => $showroom->id,
+            'promotable_type' => 'package',
+            'promotable_id' => $pkgSix->id,
+            'promotion_type_id' => $promoType->id,
+            'status' => PromotionStatus::ACTIVE,
+            'starts_at' => now()->subDay(),
+            'ends_at' => now()->addDay(),
+        ]);
+
+        $this->getJson(route('client.packages.index', ['roomsCount' => '3']))
+            ->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.id', $pkgThree->id);
+
+        $this->getJson(route('client.packages.index', ['roomsCount' => '6+']))
+            ->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.id', $pkgSix->id);
+
+        $this->getJson(route('client.packages.index', ['material' => 'زان أحمر']))
+            ->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.id', $pkgThree->id);
+
+        $this->getJson(route('client.packages.index', ['sort' => 'recommended']))
+            ->assertOk()
+            ->assertJsonPath('data.items.0.id', $pkgSix->id);
     }
 }
