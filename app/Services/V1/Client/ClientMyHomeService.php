@@ -13,6 +13,7 @@ use App\Models\Package;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ClientMyHomeService
@@ -135,8 +136,11 @@ class ClientMyHomeService
         $plan = $this->resolveOrCreatePlan($user);
 
         $room = null;
+        $categoryId = isset($data['categoryId']) ? (int) $data['categoryId'] : null;
+
         if (! empty($data['roomId'])) {
             $room = $this->findAvailableRoomOrFail((int) $data['roomId']);
+            $this->ensureCompatibleCategory($room, $categoryId);
         }
 
         $nextOrder = ((int) $plan->spaces()->max('sort_order')) + 1;
@@ -164,6 +168,10 @@ class ClientMyHomeService
         $plan = $this->resolveOrCreatePlan($user);
         $space = $this->findOwnedSpaceOrFail($plan, $spaceId);
 
+        $effectiveCategoryId = array_key_exists('categoryId', $data)
+            ? ($data['categoryId'] !== null ? (int) $data['categoryId'] : null)
+            : $space->category_id;
+
         if (array_key_exists('name', $data)) {
             $space->name = trim((string) $data['name']);
         }
@@ -178,9 +186,13 @@ class ClientMyHomeService
                 $space->selected_price = null;
             } else {
                 $room = $this->findAvailableRoomOrFail((int) $data['roomId']);
+                $this->ensureCompatibleCategory($room, $effectiveCategoryId);
                 $space->room_id = $room->id;
                 $space->selected_price = $room->finalPrice();
             }
+        } elseif (array_key_exists('categoryId', $data) && $space->room_id !== null) {
+            $existingRoom = Room::query()->find($space->room_id);
+            $this->ensureCompatibleCategory($existingRoom, $effectiveCategoryId);
         }
 
         $space->save();
@@ -251,6 +263,24 @@ class ClientMyHomeService
         }
 
         return $space;
+    }
+
+    /**
+     * Prevent assigning a room from a different category when the space has a category assigned.
+     *
+     * @throws ValidationException
+     */
+    private function ensureCompatibleCategory(?Room $room, ?int $spaceCategoryId): void
+    {
+        if ($room === null || $spaceCategoryId === null) {
+            return;
+        }
+
+        if ((int) $room->category_id !== $spaceCategoryId) {
+            throw ValidationException::withMessages([
+                'roomId' => [__('client/my_home.errors.incompatible_category')],
+            ]);
+        }
     }
 
     /**

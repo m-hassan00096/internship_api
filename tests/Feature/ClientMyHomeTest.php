@@ -254,5 +254,33 @@ class ClientMyHomeTest extends TestCase
         $this->actingAs($owner, 'web')
             ->putJson(route('client.my-home.spaces.update', $ownerSpaceId), ['roomId' => $draftRoom->id])
             ->assertNotFound();
+
+        // Owner cannot assign a room from a different category when space has a category assigned
+        $bedrooms = Category::factory()->create(['is_active' => true]);
+        $dining = Category::factory()->create(['is_active' => true]);
+        $diningRoom = Room::factory()->published()->create(['showrooms_id' => $showroom->id, 'category_id' => $dining->id]);
+
+        $this->actingAs($owner, 'web')
+            ->postJson(route('client.my-home.spaces.store'), [
+                'name' => 'غرفة نوم ماستر',
+                'categoryId' => $bedrooms->id,
+                'roomId' => $diningRoom->id,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['roomId']);
+
+        $this->actingAs($owner, 'web')
+            ->postJson(route('client.my-home.spaces.store'), [
+                'name' => 'غرفة نوم ماستر',
+                'categoryId' => $bedrooms->id,
+            ])
+            ->assertOk();
+
+        $bedroomSpaceId = HomeSpace::query()->where('category_id', $bedrooms->id)->value('id');
+
+        $this->actingAs($owner, 'web')
+            ->putJson(route('client.my-home.spaces.update', $bedroomSpaceId), ['roomId' => $diningRoom->id])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['roomId']);
     }
 }

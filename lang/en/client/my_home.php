@@ -21,5 +21,6 @@ return [
     'errors' => [
         'space_not_found' => 'The requested space was not found in your plan.',
         'room_not_found' => 'The requested room was not found or is currently unavailable.',
+        'incompatible_category' => 'The selected room does not match the space architectural category.',
     ],
 ];
