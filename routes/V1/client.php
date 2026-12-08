@@ -23,7 +23,19 @@ Route::prefix('client')->group(function (): void {
     Route::get('/home', HomeController::class)->name('client.home');
     Route::get('/categories', CategoryController::class)->name('client.categories.index');
     Route::get('/search', SearchController::class)->name('client.search');
-    Route::get('/rooms/compare', [RoomController::class, 'compare'])->name('client.rooms.compare');
+
+    Route::prefix('rooms')->name('client.rooms.')->group(function (): void {
+        Route::get('/', [RoomController::class, 'index'])->name('index');
+        Route::get('/compare', [RoomController::class, 'compare'])->name('compare');
+        Route::get('/{room}', [RoomController::class, 'show'])
+            ->whereNumber('room')
+            ->name('show');
+        Route::post('/{room}/reviews', [RoomController::class, 'storeReview'])
+            ->whereNumber('room')
+            ->middleware(['auth:web', 'scope:client'])
+            ->name('reviews.store');
+    });
+
     Route::get('/contact-info', ContactInfoController::class)->name('client.contact-info');
     Route::get('/pages/{slug}', PageController::class)->name('client.pages.show');
 
