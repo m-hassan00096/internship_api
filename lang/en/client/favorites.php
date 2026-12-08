@@ -5,6 +5,7 @@ return [
         'search' => 'search',
         'category_id' => 'category',
         'showroom_id' => 'showroom',
+        'showroom_ids' => 'showrooms',
         'sort' => 'sort order',
         'per_page' => 'items per page',
         'page' => 'page number',

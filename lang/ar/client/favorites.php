@@ -5,6 +5,7 @@ return [
         'search' => 'البحث',
         'category_id' => 'نوع الغرفة',
         'showroom_id' => 'المعرض',
+        'showroom_ids' => 'المعارض',
         'sort' => 'الترتيب',
         'per_page' => 'عدد العناصر في الصفحة',
         'page' => 'رقم الصفحة',

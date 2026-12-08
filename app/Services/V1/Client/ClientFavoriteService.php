@@ -32,25 +32,39 @@ class ClientFavoriteService
 
         $totalSaved = (clone $baseQuery)->count();
 
+        $categoryCounts = (clone $baseQuery)
+            ->select('rooms.category_id', DB::raw('COUNT(*) as aggregate'))
+            ->groupBy('rooms.category_id')
+            ->pluck('aggregate', 'rooms.category_id');
+
         $categories = Category::active()
-            ->whereIn('id', (clone $baseQuery)->select('rooms.category_id'))
+            ->whereIn('id', $categoryCounts->keys()->filter()->all())
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
             ->map(static fn (Category $category): array => [
                 'id' => $category->id,
                 'name' => $category->localizedName(),
+                'roomsCount' => (int) ($categoryCounts->get($category->id) ?? 0),
             ])
             ->values()
             ->all();
 
+        $showroomCounts = (clone $baseQuery)
+            ->select('rooms.showrooms_id', DB::raw('COUNT(*) as aggregate'))
+            ->groupBy('rooms.showrooms_id')
+            ->pluck('aggregate', 'rooms.showrooms_id');
+
         $showrooms = Showroom::query()
-            ->whereIn('id', (clone $baseQuery)->select('rooms.showrooms_id'))
+            ->with('mainBranch')
+            ->whereIn('id', $showroomCounts->keys()->filter()->all())
             ->orderBy('name')
             ->get()
             ->map(static fn (Showroom $showroom): array => [
                 'id' => $showroom->id,
                 'name' => $showroom->name,
+                'city' => $showroom->relationLoaded('mainBranch') ? $showroom->mainBranch?->city : null,
+                'roomsCount' => (int) ($showroomCounts->get($showroom->id) ?? 0),
             ])
             ->values()
             ->all();
@@ -74,8 +88,10 @@ class ClientFavoriteService
             $query->where('category_id', (int) $filters['categoryId']);
         }
 
-        if (! empty($filters['showroomId'])) {
-            $query->where('showrooms_id', (int) $filters['showroomId']);
+        if (! empty($filters['showroomIds']) && is_array($filters['showroomIds'])) {
+            $query->whereIn('rooms.showrooms_id', array_values(array_map('intval', $filters['showroomIds'])));
+        } elseif (! empty($filters['showroomId'])) {
+            $query->where('rooms.showrooms_id', (int) $filters['showroomId']);
         }
 
         $this->applySort($query, $user, (string) ($filters['sort'] ?? 'latest'));

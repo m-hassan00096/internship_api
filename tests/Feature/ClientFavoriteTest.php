@@ -210,6 +210,10 @@ class ClientFavoriteTest extends TestCase
             ->assertJsonCount(6, 'data.items')
             ->assertJsonCount(2, 'data.filters.categories')
             ->assertJsonCount(2, 'data.filters.showrooms')
+            ->assertJsonPath('data.filters.categories.0.roomsCount', 6)
+            ->assertJsonPath('data.filters.categories.1.roomsCount', 1)
+            ->assertJsonPath('data.filters.showrooms.0.roomsCount', 1)
+            ->assertJsonPath('data.filters.showrooms.1.roomsCount', 6)
             ->assertJsonPath('data.items.0.id', $rooms[7]->id)
             ->assertJsonPath('data.items.0.isSaved', 1)
             ->assertJsonPath('data.items.0.showroom.isVerified', 0)
@@ -261,6 +265,14 @@ class ClientFavoriteTest extends TestCase
             ->assertJsonPath('data.totalSaved', 7)
             ->assertJsonPath('data.pagination.total', 1)
             ->assertJsonPath('data.items.0.id', $rooms[7]->id);
+
+        // Multi-select showroomIds filter (comma-separated)
+        $this->actingAs($client, 'web')
+            ->getJson(route('client.favorites.index', [
+                'showroomIds' => "{$verifiedShowroom->id},{$unverifiedShowroom->id}",
+            ]))
+            ->assertOk()
+            ->assertJsonPath('data.pagination.total', 7);
 
         // Sort by price ascending & descending using effective final price
         $this->actingAs($client, 'web')
