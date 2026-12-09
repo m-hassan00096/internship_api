@@ -2,6 +2,7 @@
 <?php
 
 use App\Enums\UserScope;
+use App\Http\Controllers\Api\V1\Client\AuthRegisterController;
 use App\Http\Controllers\Api\V1\Client\CategoryController;
 use App\Http\Controllers\Api\V1\Client\ContactInfoController;
 use App\Http\Controllers\Api\V1\Client\FaqController;
@@ -59,6 +60,9 @@ Route::prefix('client')->group(function (): void {
         });
 
     Route::prefix('auth')->group(function (): void {
+        Route::post('/register', [AuthRegisterController::class, 'register'])->name('client.auth.register');
+        Route::post('/verify-phone', [AuthRegisterController::class, 'verifyPhone'])->name('client.auth.verify-phone');
+        Route::post('/resend-otp', [AuthRegisterController::class, 'resendOtp'])->name('client.auth.resend-otp');
         Route::post('/login', LoginController::class)->name('login');
         Route::get('/google/redirect', [GoogleAuthClientController::class, 'redirect'])->name('client.auth.google.redirect');
         Route::get('/google/callback', [GoogleAuthClientController::class, 'callback'])->name('client.auth.google.callback');

@@ -62,4 +62,20 @@ return [
         'invalid_role' => 'This account is not registered as a client.',
         'failed' => 'Google authentication failed.',
     ],
+    'registration' => [
+        'attributes' => [
+            'name' => 'full name',
+            'phone' => 'phone number',
+            'password' => 'password',
+            'otp' => 'verification code',
+        ],
+        'otp_sent' => 'Account created and a verification code has been sent to your WhatsApp.',
+        'otp_resent' => 'A fresh verification code has been sent to your WhatsApp.',
+        'verified' => 'Phone number verified and account activated successfully.',
+        'phone_taken' => 'This phone number is already registered.',
+        'user_not_found' => 'No client account was found matching this phone number.',
+        'already_verified' => 'This account is already verified. You can log in directly.',
+        'failed' => 'Unable to complete registration.',
+        'whatsapp_otp_message' => 'Your phone verification code for BaytFolio is: :otp (valid for :minutes minutes). Do not share this code.',
+    ],
 ];

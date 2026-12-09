@@ -4,29 +4,47 @@ namespace App\Services\V1\Auth\Channels;
 
 use App\Enums\HttpStatusCode;
 use App\Exceptions\PasswordResetException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class WhatsAppOtpChannel
 {
-    public function send(string $phone, string $otp, int $expiresInMinutes): void
-    {
+    public function send(
+        string $phone,
+        string $otp,
+        int $expiresInMinutes,
+        string $messageKey = 'auth.password_reset.whatsapp_otp_message'
+    ): void {
         $normalizedPhone = $this->normalizePhone($phone);
         $driver = (string) config('services.whatsapp.driver', 'log');
 
         if (in_array($driver, ['local', 'gateway', 'evolution'], true)) {
             $gatewayUrl = rtrim((string) config('services.whatsapp.gateway_url', 'http://127.0.0.1:8080'), '/');
-            $messageText = __('auth.password_reset.whatsapp_otp_message', [
+            $messageText = __($messageKey, [
                 'otp' => $otp,
                 'minutes' => $expiresInMinutes,
             ]);
 
-            $response = Http::acceptJson()
-                ->timeout(10)
-                ->post("{$gatewayUrl}/send-otp", [
+            try {
+                $response = Http::acceptJson()
+                    ->timeout(10)
+                    ->post("{$gatewayUrl}/send-otp", [
+                        'phone' => $normalizedPhone,
+                        'message' => $messageText,
+                    ]);
+            } catch (ConnectionException $exception) {
+                Log::error('Local WhatsApp Gateway connection failed.', [
                     'phone' => $normalizedPhone,
-                    'message' => $messageText,
+                    'gatewayUrl' => $gatewayUrl,
+                    'error' => $exception->getMessage(),
                 ]);
+
+                throw new PasswordResetException(
+                    __('auth.password_reset.whatsapp_delivery_failed'),
+                    HttpStatusCode::INTERNAL_SERVER_ERROR
+                );
+            }
 
             if ($response->failed()) {
                 Log::error('Local WhatsApp Gateway delivery failed.', [
