@@ -71,6 +71,10 @@ Route::prefix('client')->group(function (): void {
             ->defaults('scope', UserScope::CLIENT->value)
             ->name('client.auth.forgot-password');
 
+        Route::post('/send-otp', [PasswordResetController::class, 'forgotPassword'])
+            ->defaults('scope', UserScope::CLIENT->value)
+            ->name('client.auth.send-otp');
+
         Route::post('/verify-otp', [PasswordResetController::class, 'verifyOtp'])
             ->defaults('scope', UserScope::CLIENT->value)
             ->name('client.auth.verify-otp');

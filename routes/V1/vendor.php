@@ -40,6 +40,10 @@ Route::prefix('vendor')->group(function (): void {
             ->defaults('scope', UserScope::VENDOR->value)
             ->name('vendor.auth.forgot-password');
 
+        Route::post('/send-otp', [PasswordResetController::class, 'forgotPassword'])
+            ->defaults('scope', UserScope::VENDOR->value)
+            ->name('vendor.auth.send-otp');
+
         Route::post('/verify-otp', [PasswordResetController::class, 'verifyOtp'])
             ->defaults('scope', UserScope::VENDOR->value)
             ->name('vendor.auth.verify-otp');

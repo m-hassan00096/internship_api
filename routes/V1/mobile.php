@@ -20,6 +20,10 @@ Route::prefix('mobile')->group(function (): void {
             ->defaults('scope', UserScope::CLIENT->value)
             ->name('mobile.auth.forgot-password');
 
+        Route::post('/send-otp', [PasswordResetController::class, 'forgotPassword'])
+            ->defaults('scope', UserScope::CLIENT->value)
+            ->name('mobile.auth.send-otp');
+
         Route::post('/verify-otp', [PasswordResetController::class, 'verifyOtp'])
             ->defaults('scope', UserScope::CLIENT->value)
             ->name('mobile.auth.verify-otp');
