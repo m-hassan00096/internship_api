@@ -460,4 +460,129 @@ class PasswordResetTest extends TestCase
         // تأكيد أن كلمة المرور القديمة لم تتغير
         $this->assertFalse(Hash::check('StrongPass!123', $admin->fresh()->password));
     }
+
+    public function test_admin_and_vendor_can_resend_password_reset_otp_via_send_otp_route(): void
+    {
+        Mail::fake();
+
+        User::factory()->create([
+            'email' => 'resend.admin@baytfolio.sa',
+            'role' => UserScope::ADMIN,
+            'user_active' => UserActive::ACTIVE,
+        ]);
+
+        User::factory()->create([
+            'email' => 'resend.vendor@baytfolio.sa',
+            'role' => UserScope::VENDOR,
+            'user_active' => UserActive::ACTIVE,
+        ]);
+
+        $this->postJson(route('admin.auth.forgot-password'), [
+            'email' => 'resend.admin@baytfolio.sa',
+        ])->assertOk();
+
+        $this->postJson(route('vendor.auth.forgot-password'), [
+            'email' => 'resend.vendor@baytfolio.sa',
+        ])->assertOk();
+
+        // قبل مرور 60 ثانية يتم الرفض بـ 429
+        $this->postJson(route('admin.auth.send-otp'), [
+            'email' => 'resend.admin@baytfolio.sa',
+        ])->assertStatus(429);
+
+        $this->postJson(route('vendor.auth.send-otp'), [
+            'email' => 'resend.vendor@baytfolio.sa',
+        ])->assertStatus(429);
+
+        $this->travel(61)->seconds();
+
+        $this->withHeader('Accept-Language', 'ar')
+            ->postJson(route('admin.auth.send-otp'), [
+                'email' => 'resend.admin@baytfolio.sa',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.');
+
+        $this->withHeader('Accept-Language', 'ar')
+            ->postJson(route('vendor.auth.send-otp'), [
+                'email' => 'resend.vendor@baytfolio.sa',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.');
+
+        Mail::assertSent(PasswordResetOtpMail::class, 4);
+    }
+
+    public function test_client_can_resend_password_reset_otp_via_send_otp_route(): void
+    {
+        Mail::fake();
+
+        User::factory()->create([
+            'email' => 'resend.client@example.com',
+            'phone' => '01055443322',
+            'role' => UserScope::CLIENT,
+            'user_active' => UserActive::ACTIVE,
+        ]);
+
+        $this->mock(WhatsAppOtpChannel::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('send')
+                ->times(3)
+                ->withArgs(fn (string $phone, string $otp, int $ttl): bool => $phone === '01055443322' && strlen($otp) === 6 && $ttl === 10);
+        });
+
+        // 1. الإرسال الأول عبر البريد ثم الرفض قبل 60 ثانية ثم إعادة الإرسال عبر send-otp
+        $this->postJson(route('client.auth.forgot-password'), [
+            'email' => 'resend.client@example.com',
+        ])->assertOk();
+
+        $this->postJson(route('client.auth.send-otp'), [
+            'email' => 'resend.client@example.com',
+        ])->assertStatus(429);
+
+        $this->travel(61)->seconds();
+
+        $this->withHeader('Accept-Language', 'ar')
+            ->postJson(route('client.auth.send-otp'), [
+                'email' => 'resend.client@example.com',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.');
+
+        Mail::assertSent(PasswordResetOtpMail::class, 2);
+
+        // 2. الإرسال وإعادة الإرسال عبر واتساب باستخدام phone
+        $this->travel(61)->seconds();
+
+        $this->postJson(route('client.auth.forgot-password'), [
+            'phone' => '01055443322',
+        ])->assertOk();
+
+        $this->travel(61)->seconds();
+
+        $this->withHeader('Accept-Language', 'ar')
+            ->postJson(route('client.auth.send-otp'), [
+                'phone' => '01055443322',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'تم إرسال رمز التحقق إلى رقم الواتساب الخاص بك.');
+
+        // 3. التحقق من mobile.auth.send-otp أيضاً
+        $this->postJson(route('mobile.auth.send-otp'), [
+            'phone' => '01055443322',
+        ])->assertStatus(429);
+
+        $this->travel(61)->seconds();
+
+        $this->withHeader('Accept-Language', 'ar')
+            ->postJson(route('mobile.auth.send-otp'), [
+                'phone' => '01055443322',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'تم إرسال رمز التحقق إلى رقم الواتساب الخاص بك.');
+    }
 }

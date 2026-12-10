@@ -32,6 +32,10 @@ Route::prefix('admin')->group(function (): void {
             ->defaults('scope', UserScope::ADMIN->value)
             ->name('admin.auth.forgot-password');
 
+        Route::post('/send-otp', [PasswordResetController::class, 'forgotPassword'])
+            ->defaults('scope', UserScope::ADMIN->value)
+            ->name('admin.auth.send-otp');
+
         Route::post('/verify-otp', [PasswordResetController::class, 'verifyOtp'])
             ->defaults('scope', UserScope::ADMIN->value)
             ->name('admin.auth.verify-otp');

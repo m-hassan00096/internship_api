@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\RoomStatus;
+use App\Enums\ShowroomStatus;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,6 +45,16 @@ class Category extends Model
     protected function active(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    #[Scope]
+    protected function withPublishedRoomsCount(Builder $query): Builder
+    {
+        return $query->withCount([
+            'rooms as rooms_count' => fn (Builder $q): Builder => $q
+                ->where('status', RoomStatus::PUBLISHED)
+                ->whereHas('showroom', fn (Builder $sq): Builder => $sq->where('status', ShowroomStatus::ACTIVE)),
+        ]);
     }
 
     public function localizedName(?string $locale = null): string

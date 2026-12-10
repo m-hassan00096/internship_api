@@ -102,6 +102,12 @@ class Room extends Model
             ->withTimestamps();
     }
 
+    public function favoritedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'favorites', 'room_id', 'user_id')
+            ->withTimestamps();
+    }
+
     #[Scope]
     protected function published(Builder $query): Builder
     {
