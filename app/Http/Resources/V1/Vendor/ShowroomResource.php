@@ -6,6 +6,7 @@ use App\Enums\ShowroomStatus;
 use App\Models\Showroom;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin Showroom
@@ -21,13 +22,20 @@ class ShowroomResource extends JsonResource
             ? $this->status
             : ShowroomStatus::tryFrom((int) $this->status);
 
+        $logoUrl = $this->logo
+            ? (str_starts_with($this->logo, 'http') ? $this->logo : Storage::url($this->logo))
+            : null;
+
+        $coverUrl = $this->cover_image
+            ? (str_starts_with($this->cover_image, 'http') ? $this->cover_image : Storage::url($this->cover_image))
+            : null;
+
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'slug' => $this->slug,
             'bio' => $this->bio,
-            'logo' => $this->logo,
-            'coverImage' => $this->cover_image,
+            'logo' => $logoUrl,
+            'coverImage' => $coverUrl,
             'phone' => $this->phone,
             'whatsapp' => $this->whatsapp,
             'status' => [
@@ -45,12 +53,7 @@ class ShowroomResource extends JsonResource
                     'name' => $this->businessType->localizedName(),
                 ];
             }),
-            'isVerified' => $this->isVerified(),
-            'activeContract' => new ShowroomContractResource($this->whenLoaded('activeContract')),
-            'activeVerification' => new ShowroomVerificationResource($this->whenLoaded('activeVerification')),
-            'branches' => ShowroomBranchResource::collection($this->whenLoaded('branches')),
-            'createdAt' => $this->created_at?->toIso8601String(),
-            'updatedAt' => $this->updated_at?->toIso8601String(),
+            'isVerified' => $this->isVerified() ? 1 : 0,
         ];
     }
 }

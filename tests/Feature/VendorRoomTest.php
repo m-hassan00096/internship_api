@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ContractStatus;
 use App\Enums\DiscountType;
 use App\Enums\RoomAvailabilityStatus;
+use App\Enums\RoomStatus;
 use App\Enums\UserScope;
 use App\Models\Category;
 use App\Models\Room;
@@ -88,7 +89,78 @@ class VendorRoomTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonCount(3, 'data.items');
+            ->assertJsonPath('data.quota.used', 3)
+            ->assertJsonPath('data.quota.max', 5)
+            ->assertJsonPath('data.quota.remaining', 2)
+            ->assertJsonPath('data.pagination.perPage', 8)
+            ->assertJsonCount(3, 'data.items')
+            ->assertJsonStructure([
+                'success',
+                'data' => [
+                    'quota' => ['used', 'max', 'remaining'],
+                    'items' => [
+                        '*' => [
+                            'id',
+                            'name',
+                            'sku',
+                            'image',
+                            'category' => ['id', 'name'],
+                            'price',
+                            'availabilityStatus' => ['value', 'name', 'label'],
+                            'status' => ['value', 'name', 'label'],
+                            'updatedAt',
+                            'updatedAtFormatted',
+                        ],
+                    ],
+                    'pagination' => ['currentPage', 'lastPage', 'perPage', 'total'],
+                ],
+            ]);
+    }
+
+    public function test_vendor_can_filter_and_sort_rooms_including_draft_status_zero(): void
+    {
+        [$user, $showroom] = $this->createVendorWithShowroom();
+        $category1 = Category::factory()->create();
+        $category2 = Category::factory()->create();
+
+        $draftRoom = Room::factory()->create([
+            'showrooms_id' => $showroom->id,
+            'category_id' => $category1->id,
+            'name' => 'غرفة مسودة',
+            'status' => RoomStatus::DRAFT,
+            'availability_status' => RoomAvailabilityStatus::AVAILABLE,
+            'price' => 15000,
+        ]);
+
+        $publishedRoom = Room::factory()->create([
+            'showrooms_id' => $showroom->id,
+            'category_id' => $category2->id,
+            'name' => 'غرفة منشورة',
+            'status' => RoomStatus::PUBLISHED,
+            'availability_status' => RoomAvailabilityStatus::OUT_OF_STOCK,
+            'price' => 50000,
+        ]);
+
+        // Status = 0 (DRAFT) filter must work
+        $this->actingAs($user, 'web')
+            ->getJson(route('vendor.rooms.index', ['status' => 0]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $draftRoom->id);
+
+        // Availability status filter
+        $this->actingAs($user, 'web')
+            ->getJson(route('vendor.rooms.index', ['availabilityStatus' => RoomAvailabilityStatus::OUT_OF_STOCK->value]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $publishedRoom->id);
+
+        // Sort by price ascending
+        $this->actingAs($user, 'web')
+            ->getJson(route('vendor.rooms.index', ['sortBy' => 'price_asc']))
+            ->assertOk()
+            ->assertJsonPath('data.items.0.id', $draftRoom->id)
+            ->assertJsonPath('data.items.1.id', $publishedRoom->id);
     }
 
     public function test_vendor_can_create_a_room(): void
@@ -250,7 +322,7 @@ class VendorRoomTest extends TestCase
             ->patchJson(route('vendor.rooms.images.primary', [$room->id, $images[1]->id]));
 
         $primaryResponse->assertOk()
-            ->assertJsonPath('data.isPrimary', true);
+            ->assertJsonPath('data.isPrimary', 1);
 
         $this->assertFalse($images[0]->fresh()->is_primary);
         $this->assertTrue($images[1]->fresh()->is_primary);
@@ -287,5 +359,64 @@ class VendorRoomTest extends TestCase
 
         $deleteResponse->assertOk();
         $this->assertDatabaseMissing('room_components', ['id' => $componentId]);
+    }
+
+    public function test_vendor_can_create_step_one_draft_without_price_and_cannot_publish_with_zero_price(): void
+    {
+        [$user, $showroom] = $this->createVendorWithShowroom();
+        $category = Category::factory()->create();
+
+        // Step 1: only basic info, no price or availabilityStatus yet
+        $createResponse = $this->actingAs($user, 'web')
+            ->postJson(route('vendor.rooms.store'), [
+                'categoryId' => $category->id,
+                'name' => 'غرفة مسودة خطوة أولى',
+                'sku' => 'DRAFT-01',
+                'warranty' => 'ضمان سنتين',
+                'description' => 'وصف أولي للغرفة.',
+                'currentStep' => 1,
+            ]);
+
+        $createResponse->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.price', 0)
+            ->assertJsonPath('data.hasDiscount', 0)
+            ->assertJsonPath('data.isPublished', 0)
+            ->assertJsonPath('data.category.isActive', 1)
+            ->assertJsonPath('data.status.value', RoomStatus::DRAFT->value);
+
+        $roomId = $createResponse->json('data.id');
+
+        // Upload an image so image requirement is satisfied
+        RoomImage::create([
+            'rooms_id' => $roomId,
+            'image_path' => 'rooms/test/sample.jpg',
+            'is_primary' => true,
+            'sort_order' => 0,
+        ]);
+
+        // Attempt to publish while price is 0 must fail
+        $this->actingAs($user, 'web')
+            ->patchJson(route('vendor.rooms.change-status', $roomId), [
+                'status' => RoomStatus::PUBLISHED->value,
+            ])
+            ->assertBadRequest()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', __('vendor/room.errors.price_required_to_publish'));
+
+        // Set price in step 3 and publish in step 4
+        $this->actingAs($user, 'web')
+            ->putJson(route('vendor.rooms.update', $roomId), [
+                'price' => 35000,
+                'currentStep' => 3,
+            ])
+            ->assertOk();
+
+        $this->actingAs($user, 'web')
+            ->patchJson(route('vendor.rooms.change-status', $roomId), [
+                'status' => RoomStatus::PUBLISHED->value,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.isPublished', 1);
     }
 }

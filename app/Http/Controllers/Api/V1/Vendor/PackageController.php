@@ -7,8 +7,10 @@ use App\Enums\PackageStatus;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Vendor\ChangePackageStatusRequest;
+use App\Http\Requests\V1\Vendor\ListVendorPackagesRequest;
 use App\Http\Requests\V1\Vendor\StorePackageRequest;
 use App\Http\Requests\V1\Vendor\UpdatePackageRequest;
+use App\Http\Resources\V1\Vendor\PackageListResource;
 use App\Http\Resources\V1\Vendor\PackageResource;
 use App\Services\V1\Vendor\PackageService;
 use Illuminate\Http\JsonResponse;
@@ -21,17 +23,19 @@ class PackageController extends Controller
     ) {}
 
     /**
-     * استعراض قائمة باقات المعرض
+     * استعراض قائمة باقات المعرض مع الكوتا والفلاتر والترتيب والترقيم
      */
-    public function index(Request $request): JsonResponse
+    public function index(ListVendorPackagesRequest $request): JsonResponse
     {
-        $packages = $this->service->listPackages(
+        $data = $this->service->getPackagesIndexData(
             $request->user(),
-            $request->query()
+            $request->validated()
         );
+        $packages = $data['paginator'];
 
         return ApiResponse::success([
-            'items' => PackageResource::collection($packages->getCollection()),
+            'quota' => $data['quota'],
+            'items' => PackageListResource::collection($packages->getCollection()),
             'pagination' => [
                 'currentPage' => $packages->currentPage(),
                 'lastPage' => $packages->lastPage(),

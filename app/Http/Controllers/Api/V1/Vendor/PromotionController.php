@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1\Vendor;
 use App\Enums\HttpStatusCode;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\V1\Vendor\ListVendorPromotionsRequest;
 use App\Http\Requests\V1\Vendor\StorePromotionRequest;
+use App\Http\Resources\V1\Vendor\PromotionListResource;
 use App\Http\Resources\V1\Vendor\PromotionResource;
 use App\Services\V1\Vendor\PromotionService;
 use Illuminate\Http\JsonResponse;
@@ -20,15 +22,15 @@ class PromotionController extends Controller
     /**
      * قائمة طلبات ترويج المعرض
      */
-    public function index(Request $request): JsonResponse
+    public function index(ListVendorPromotionsRequest $request): JsonResponse
     {
         $promotions = $this->service->listPromotions(
             $request->user(),
-            $request->query()
+            $request->validated()
         );
 
         return ApiResponse::success([
-            'items' => PromotionResource::collection($promotions->getCollection()),
+            'items' => PromotionListResource::collection($promotions->getCollection()),
             'pagination' => [
                 'currentPage' => $promotions->currentPage(),
                 'lastPage' => $promotions->lastPage(),

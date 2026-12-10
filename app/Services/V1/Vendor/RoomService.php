@@ -2,6 +2,7 @@
 
 namespace App\Services\V1\Vendor;
 
+use App\Enums\RoomAvailabilityStatus;
 use App\Enums\RoomStatus;
 use App\Exceptions\RoomActionException;
 use App\Exceptions\RoomLimitExceededException;
@@ -10,6 +11,7 @@ use App\Models\Category;
 use App\Models\Room;
 use App\Models\RoomComponent;
 use App\Models\RoomImage;
+use App\Models\Showroom;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -51,7 +53,7 @@ class RoomService
     }
 
     /**
-     * جلب قائمة غرف المعرض مع الفلترة والترقيم
+     * جلب قائمة غرف المعرض مع الفلترة والترتيب والترقيم
      *
      * @param  array<string, mixed>  $filters
      */
@@ -59,29 +61,87 @@ class RoomService
     {
         $showroom = $this->showroomService->getShowroom($user);
 
-        $query = $showroom->rooms()
-            ->with(['category', 'primaryImage'])
-            ->withCount(['images', 'components']);
+        return $this->paginateShowroomRooms($showroom, $filters);
+    }
 
-        if (! empty($filters['status'])) {
-            $query->where('status', $filters['status']);
+    /**
+     * جلب قائمة غرف المعرض مع الكوتا المستهلكة لشاشة الجدول
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{quota: array{used: int, max: int, remaining: int}, paginator: LengthAwarePaginator}
+     */
+    public function getRoomsIndexData(User $user, array $filters = []): array
+    {
+        $showroom = $this->showroomService->getShowroom($user);
+        $usedRooms = $showroom->rooms()->count();
+        $maxRooms = (int) ($showroom->activeContract?->max_rooms ?? 0);
+
+        return [
+            'quota' => [
+                'used' => $usedRooms,
+                'max' => $maxRooms,
+                'remaining' => max(0, $maxRooms - $usedRooms),
+            ],
+            'paginator' => $this->paginateShowroomRooms($showroom, $filters),
+        ];
+    }
+
+    /**
+     * تطبيق الفلاتر والترتيب على غرف المعرض
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    private function paginateShowroomRooms(Showroom $showroom, array $filters = []): LengthAwarePaginator
+    {
+        $query = $showroom->rooms()
+            ->with(['category', 'primaryImage', 'images']);
+
+        if (isset($filters['status']) && $filters['status'] !== '' && $filters['status'] !== 'all') {
+            $status = strtolower((string) $filters['status']);
+            if ($status === 'draft' || $status === (string) RoomStatus::DRAFT->value) {
+                $query->where('status', RoomStatus::DRAFT);
+            } elseif ($status === 'published' || $status === (string) RoomStatus::PUBLISHED->value) {
+                $query->where('status', RoomStatus::PUBLISHED);
+            } elseif ($status === 'archived' || $status === (string) RoomStatus::ARCHIVED->value) {
+                $query->where('status', RoomStatus::ARCHIVED);
+            }
         }
 
-        if (! empty($filters['categoryId'])) {
-            $query->where('category_id', $filters['categoryId']);
+        if (isset($filters['availabilityStatus']) && $filters['availabilityStatus'] !== '' && $filters['availabilityStatus'] !== 'all') {
+            $availability = strtolower((string) $filters['availabilityStatus']);
+            if ($availability === 'available' || $availability === (string) RoomAvailabilityStatus::AVAILABLE->value) {
+                $query->where('availability_status', RoomAvailabilityStatus::AVAILABLE);
+            } elseif ($availability === 'made_to_order' || $availability === (string) RoomAvailabilityStatus::MADE_TO_ORDER->value) {
+                $query->where('availability_status', RoomAvailabilityStatus::MADE_TO_ORDER);
+            } elseif ($availability === 'out_of_stock' || $availability === (string) RoomAvailabilityStatus::OUT_OF_STOCK->value) {
+                $query->where('availability_status', RoomAvailabilityStatus::OUT_OF_STOCK);
+            }
+        }
+
+        if (isset($filters['categoryId']) && $filters['categoryId'] !== '' && $filters['categoryId'] !== 'all') {
+            $query->where('category_id', (int) $filters['categoryId']);
         }
 
         if (! empty($filters['search'])) {
-            $term = '%'.$filters['search'].'%';
+            $term = '%'.trim((string) $filters['search']).'%';
             $query->where(function ($q) use ($term): void {
                 $q->where('name', 'like', $term)
                     ->orWhere('sku', 'like', $term);
             });
         }
 
-        $perPage = (int) ($filters['perPage'] ?? 15);
+        match ($filters['sortBy'] ?? 'latest') {
+            'oldest' => $query->orderBy('updated_at', 'asc')->orderBy('id', 'asc'),
+            'price_asc' => $query->orderBy('price', 'asc')->orderByDesc('id'),
+            'price_desc' => $query->orderBy('price', 'desc')->orderByDesc('id'),
+            'name_asc' => $query->orderBy('name', 'asc'),
+            'name_desc' => $query->orderBy('name', 'desc'),
+            default => $query->orderByDesc('updated_at')->orderByDesc('id'),
+        };
 
-        return $query->latest('id')->paginate($perPage);
+        $perPage = (int) ($filters['perPage'] ?? 8);
+
+        return $query->paginate($perPage);
     }
 
     /**
@@ -130,6 +190,8 @@ class RoomService
         unset($data['tagIds']);
 
         $payload = $this->mapRoomAttributesToColumns($data);
+        $payload['price'] = $payload['price'] ?? 0;
+        $payload['availability_status'] = $payload['availability_status'] ?? RoomAvailabilityStatus::AVAILABLE;
         $payload['status'] = RoomStatus::DRAFT;
         $payload['current_step'] = $payload['current_step'] ?? 1;
 
@@ -155,6 +217,20 @@ class RoomService
         unset($data['tagIds']);
 
         $payload = $this->mapRoomAttributesToColumns($data);
+
+        $incomingStatus = $payload['status'] ?? null;
+        $isPublishing = $incomingStatus instanceof RoomStatus
+            ? $incomingStatus === RoomStatus::PUBLISHED
+            : ($incomingStatus !== null && (int) $incomingStatus === RoomStatus::PUBLISHED->value);
+
+        if ($isPublishing) {
+            $effectivePrice = isset($payload['price']) ? (float) $payload['price'] : null;
+            $this->prepareForPublishing($room, $effectivePrice);
+            if (! $room->published_at) {
+                $payload['published_at'] = now();
+            }
+        }
+
         $room->update($payload);
 
         if ($tagIds !== null) {
@@ -222,15 +298,7 @@ class RoomService
         $room = $this->getRoom($user, $roomId);
 
         if ($status === RoomStatus::PUBLISHED) {
-            if ($room->images()->count() === 0) {
-                throw new RoomActionException(__('vendor/room.errors.primary_image_required'));
-            }
-
-            // التأكد من وجود صورة رئيسية
-            if (! $room->primaryImage) {
-                $firstImage = $room->images()->first();
-                $firstImage?->update(['is_primary' => true]);
-            }
+            $this->prepareForPublishing($room);
 
             if (! $room->published_at) {
                 $room->published_at = now();
@@ -241,6 +309,26 @@ class RoomService
         $room->save();
 
         return $room->fresh(['category', 'primaryImage', 'images', 'components.attributes']);
+    }
+
+    /**
+     * التحقق من جاهزية الغرفة للنشر وتعيين الصورة الرئيسية تلقائياً عند الحاجة.
+     */
+    private function prepareForPublishing(Room $room, ?float $effectivePrice = null): void
+    {
+        $price = $effectivePrice ?? (float) $room->price;
+        if ($price <= 0) {
+            throw new RoomActionException(__('vendor/room.errors.price_required_to_publish'));
+        }
+
+        if ($room->images()->count() === 0) {
+            throw new RoomActionException(__('vendor/room.errors.primary_image_required'));
+        }
+
+        if (! $room->primaryImage) {
+            $firstImage = $room->images()->first();
+            $firstImage?->update(['is_primary' => true]);
+        }
     }
 
     /**
