@@ -311,7 +311,7 @@ class AdminVendorRegistrationTest extends TestCase
         ])
             ->assertOk()
             ->assertJsonPath('data.user.email', 'karim@example.com')
-            ->assertJsonPath('data.role.0', 'Owner');
+            ->assertJsonPath('data.role', 'Owner');
 
         $this->assertSame(UserActive::ACTIVE, $vendorUser->fresh()->user_active);
     }

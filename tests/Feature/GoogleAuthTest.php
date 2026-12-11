@@ -254,7 +254,8 @@ class GoogleAuthTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', null)
             ->assertJsonPath('data.user.email', 'web.client@example.com')
-            ->assertJsonPath('data.user.scope', 'client');
+            ->assertJsonPath('data.user.scope', 'client')
+            ->assertJsonPath('data.role', '');
 
         $this->assertAuthenticated('web');
         $this->assertEquals('web.client@example.com', Auth::guard('web')->user()->email);

@@ -27,7 +27,7 @@ class SetPasswordController extends Controller
 
         return ApiResponse::success([
             'user' => new UserResource($user),
-            'role' => $user->getRoleNames(),
+            'role' => $user->getRoleNames()->first() ?? '',
             'permissions' => $user->getAllPermissions()->pluck('name'),
         ], null);
     }

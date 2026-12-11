@@ -6,6 +6,7 @@ use App\Enums\UserScope;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class AuthResponseContractTest extends TestCase
@@ -26,13 +27,18 @@ class AuthResponseContractTest extends TestCase
     {
         $user = User::factory()->create(['role' => $scope]);
 
+        setPermissionsTeamId($scope === UserScope::VENDOR ? $user->id : 1);
+        $role = Role::findOrCreate('Test '.$portal.' role', 'web');
+        $user->assignRole($role);
+
         $this->postJson("/api/v1/{$portal}/auth/login", [
             'login' => $user->email,
             'password' => 'password',
         ])->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', null)
-            ->assertJsonPath('data.user.scope', $portal);
+            ->assertJsonPath('data.user.scope', $portal)
+            ->assertJsonPath('data.role', $role->name);
 
         $this->assertAuthenticatedAs($user, 'web');
     }
@@ -47,6 +53,7 @@ class AuthResponseContractTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', null)
+            ->assertJsonPath('data.role', '')
             ->assertJsonStructure(['data' => ['token']]);
     }
 }

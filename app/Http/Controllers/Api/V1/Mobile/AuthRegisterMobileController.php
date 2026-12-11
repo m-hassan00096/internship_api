@@ -40,6 +40,8 @@ class AuthRegisterMobileController extends Controller
 
         $token = $user->createToken('mobile-client')->plainTextToken;
 
+        setPermissionsTeamId(1);
+
         return ApiResponse::success([
             'user' => [
                 'id' => $user->id,
@@ -51,7 +53,7 @@ class AuthRegisterMobileController extends Controller
             ],
             'token' => $token,
             'tokenType' => 'Bearer',
-            'role' => $user->getRoleNames(),
+            'role' => $user->getRoleNames()->first() ?? '',
         ], null);
     }
 
