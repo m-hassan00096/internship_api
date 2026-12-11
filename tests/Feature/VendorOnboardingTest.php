@@ -183,6 +183,7 @@ class VendorOnboardingTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('success', true)
+            ->assertJsonPath('message', null)
             ->assertJsonStructure([
                 'success',
                 'message',

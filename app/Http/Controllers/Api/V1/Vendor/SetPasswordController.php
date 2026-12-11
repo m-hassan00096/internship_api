@@ -29,6 +29,6 @@ class SetPasswordController extends Controller
             'user' => new UserResource($user),
             'role' => $user->getRoleNames(),
             'permissions' => $user->getAllPermissions()->pluck('name'),
-        ], __('vendor/registration.setup_password_success'));
+        ], null);
     }
 }

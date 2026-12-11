@@ -23,7 +23,7 @@ class GoogleLoginMobileController extends Controller
 
         return ApiResponse::success(
             $result,
-            __('auth.login_success'),
+            null,
             HttpStatusCode::OK
         );
     }

@@ -39,7 +39,7 @@ class GoogleAuthTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('message', 'تم تسجيل الدخول بنجاح.')
+            ->assertJsonPath('message', null)
             ->assertJsonPath('data.user.email', 'new.client@example.com')
             ->assertJsonPath('data.user.avatar', 'https://lh3.googleusercontent.com/avatar-1001.png')
             ->assertJsonPath('data.user.role', UserScope::CLIENT->value);
@@ -252,7 +252,7 @@ class GoogleAuthTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('message', 'تم تسجيل الدخول بنجاح.')
+            ->assertJsonPath('message', null)
             ->assertJsonPath('data.user.email', 'web.client@example.com')
             ->assertJsonPath('data.user.scope', 'client');
 

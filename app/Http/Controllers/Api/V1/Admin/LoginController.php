@@ -35,6 +35,6 @@ class LoginController extends Controller
             'user' => new UserResource($user),
             'role' => $user->getRoleNames(),
             'permissions' => $user->getAllPermissions()->pluck('name'),
-        ], __('auth.login_success'));
+        ], null);
     }
 }

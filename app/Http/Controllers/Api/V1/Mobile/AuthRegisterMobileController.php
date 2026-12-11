@@ -52,7 +52,7 @@ class AuthRegisterMobileController extends Controller
             'token' => $token,
             'tokenType' => 'Bearer',
             'role' => $user->getRoleNames(),
-        ], __('auth.registration.verified'));
+        ], null);
     }
 
     /**

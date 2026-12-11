@@ -48,7 +48,7 @@ class AuthRegisterController extends Controller
             'user' => new UserResource($user),
             'role' => $user->getRoleNames(),
             'permissions' => $user->getAllPermissions()->pluck('name'),
-        ], __('auth.registration.verified'));
+        ], null);
     }
 
     /**

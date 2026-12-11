@@ -48,6 +48,6 @@ class GoogleAuthClientController extends Controller
             'user' => new UserResource($user),
             'role' => $user->getRoleNames(),
             'permissions' => $user->getAllPermissions()->pluck('name'),
-        ], __('auth.login_success'), HttpStatusCode::OK);
+        ], null, HttpStatusCode::OK);
     }
 }
