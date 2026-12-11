@@ -57,7 +57,9 @@ class AuthResponseContractTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', null)
-            ->assertJsonPath('data.role', '')
-            ->assertJsonStructure(['data' => ['token']]);
+            ->assertJsonMissingPath('data.user.role')
+            ->assertJsonMissingPath('data.0')
+            ->assertJsonMissingPath('data.role')
+            ->assertJsonStructure(['data' => ['user' => ['avatar', 'phone', 'email'], 'token', 'tokenType']]);
     }
 }

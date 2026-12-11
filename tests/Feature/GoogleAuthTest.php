@@ -42,7 +42,9 @@ class GoogleAuthTest extends TestCase
             ->assertJsonPath('message', null)
             ->assertJsonPath('data.user.email', 'new.client@example.com')
             ->assertJsonPath('data.user.avatar', 'https://lh3.googleusercontent.com/avatar-1001.png')
-            ->assertJsonPath('data.user.role', UserScope::CLIENT->value);
+            ->assertJsonMissingPath('data.user.role')
+            ->assertJsonMissingPath('data.0')
+            ->assertJsonMissingPath('data.role');
 
         $this->assertNotEmpty($response->json('data.token'));
 
@@ -82,7 +84,9 @@ class GoogleAuthTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.user.email', 'existing.client@example.com')
             ->assertJsonPath('data.user.avatar', 'https://lh3.googleusercontent.com/avatar-2002.png')
-            ->assertJsonPath('data.user.role', UserScope::CLIENT->value);
+            ->assertJsonMissingPath('data.user.role')
+            ->assertJsonMissingPath('data.0')
+            ->assertJsonMissingPath('data.role');
 
         $this->assertNotEmpty($response->json('data.token'));
 
@@ -117,7 +121,9 @@ class GoogleAuthTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.user.email', $client->email)
-            ->assertJsonPath('data.user.role', UserScope::CLIENT->value);
+            ->assertJsonMissingPath('data.user.role')
+            ->assertJsonMissingPath('data.0')
+            ->assertJsonMissingPath('data.role');
 
         $this->assertNotEmpty($response->json('data.token'));
     }

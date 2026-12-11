@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1\Mobile;
 
 use App\Enums\HttpStatusCode;
-use App\Enums\UserScope;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Auth\ClientRegisterRequest;
@@ -40,8 +39,6 @@ class AuthRegisterMobileController extends Controller
 
         $token = $user->createToken('mobile-client')->plainTextToken;
 
-        setPermissionsTeamId(1);
-
         return ApiResponse::success([
             'user' => [
                 'id' => $user->id,
@@ -49,11 +46,9 @@ class AuthRegisterMobileController extends Controller
                 'avatar' => $user->avatar,
                 'phone' => $user->phone,
                 'email' => $user->email,
-                'role' => UserScope::CLIENT->value,
             ],
             'token' => $token,
             'tokenType' => 'Bearer',
-            'role' => $user->getRoleNames()->first() ?? '',
         ], null);
     }
 

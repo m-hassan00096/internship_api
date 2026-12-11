@@ -119,14 +119,15 @@ class ClientRegistrationTest extends TestCase
         $verifyResponse->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', null)
-            ->assertJsonPath('data.role', '')
             ->assertJsonPath('data.user.phone', '01099887766')
-            ->assertJsonPath('data.user.role', UserScope::CLIENT->value)
+            ->assertJsonMissingPath('data.user.role')
+            ->assertJsonMissingPath('data.0')
+            ->assertJsonMissingPath('data.role')
             ->assertJsonPath('data.tokenType', 'Bearer')
             ->assertJsonStructure([
                 'success',
                 'message',
-                'data' => ['user', 'token', 'tokenType', 'role'],
+                'data' => ['user', 'token', 'tokenType'],
             ]);
 
         $token = $verifyResponse->json('data.token');

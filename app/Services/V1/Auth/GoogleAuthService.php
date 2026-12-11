@@ -173,17 +173,12 @@ class GoogleAuthService
 
         $token = $user->createToken('mobile-client')->plainTextToken;
 
-        $role = $user->role instanceof UserScope
-            ? $user->role
-            : UserScope::tryFrom((int) $user->role);
-
         return [
             'user' => [
                 // 'id' => $user->id,
                 'avatar' => $user->avatar,
                 // 'phone' => $user->phone,
                 'email' => $user->email,
-                'role' => $role?->value ?? UserScope::CLIENT->value,
             ],
             'token' => $token,
             // 'tokenType' => 'Bearer',

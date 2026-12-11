@@ -51,21 +51,16 @@ class MobileService
 
         $token = $user->createToken('mobile-client')->plainTextToken;
 
-        setPermissionsTeamId(1);
-
         $userData = [
             'avatar' => $user->avatar,
             'phone' => $user->phone,
             'email' => $user->email,
-            'role' => $role->value,
         ];
 
         return [
             'user' => $userData,
-            0 => $userData,
             'token' => $token,
             'tokenType' => 'Bearer',
-            'role' => $user->getRoleNames()->first() ?? '',
         ];
     }
 
