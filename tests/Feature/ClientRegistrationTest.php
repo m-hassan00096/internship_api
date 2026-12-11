@@ -74,6 +74,7 @@ class ClientRegistrationTest extends TestCase
             ->assertJsonPath('message', null)
             ->assertJsonPath('data.role', '')
             ->assertJsonPath('data.user.phone', '+201023456789')
+            ->assertJsonPath('data.user.avatar', null)
             ->assertJsonStructure([
                 'success',
                 'message',

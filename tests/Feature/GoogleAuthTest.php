@@ -254,6 +254,7 @@ class GoogleAuthTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', null)
             ->assertJsonPath('data.user.email', 'web.client@example.com')
+            ->assertJsonPath('data.user.avatar', 'https://lh3.googleusercontent.com/web-avatar.png')
             ->assertJsonPath('data.user.scope', 'client')
             ->assertJsonPath('data.role', '');
 

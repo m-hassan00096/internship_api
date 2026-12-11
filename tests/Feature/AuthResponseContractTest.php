@@ -25,7 +25,10 @@ class AuthResponseContractTest extends TestCase
     #[DataProvider('webScopes')]
     public function test_web_login_returns_no_success_message(string $portal, UserScope $scope): void
     {
-        $user = User::factory()->create(['role' => $scope]);
+        $user = User::factory()->create([
+            'role' => $scope,
+            'avatar' => 'https://example.com/avatar.png',
+        ]);
 
         setPermissionsTeamId($scope === UserScope::VENDOR ? $user->id : 1);
         $role = Role::findOrCreate('Test '.$portal.' role', 'web');
@@ -38,6 +41,7 @@ class AuthResponseContractTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', null)
             ->assertJsonPath('data.user.scope', $portal)
+            ->assertJsonPath('data.user.avatar', 'https://example.com/avatar.png')
             ->assertJsonPath('data.role', $role->name);
 
         $this->assertAuthenticatedAs($user, 'web');
