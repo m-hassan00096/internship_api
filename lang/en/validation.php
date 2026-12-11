@@ -208,6 +208,8 @@ return [
         'name' => 'name',
         'token' => 'verification token',
         'resetToken' => 'reset token',
+        'idToken' => 'Google verification token',
+        'userActive' => 'account status',
         'otp' => 'verification code',
         'status' => 'status',
         'search' => 'search',
