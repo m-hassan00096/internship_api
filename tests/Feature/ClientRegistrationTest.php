@@ -36,7 +36,7 @@ class ClientRegistrationTest extends TestCase
             ->postJson(route('client.auth.register'), [
                 'name' => 'كريم عبد الحميد',
                 'phone' => '+20 10 2345 6789',
-                'password' => 'SecretPass123',
+                'password' => 'SecretPass123!',
             ]);
 
         $registerResponse->assertCreated()
@@ -53,7 +53,7 @@ class ClientRegistrationTest extends TestCase
         // Cannot login before OTP verification
         $this->postJson('/api/v1/client/auth/login', [
             'login' => '+201023456789',
-            'password' => 'SecretPass123',
+            'password' => 'SecretPass123!',
         ])->assertForbidden();
 
         // Wrong OTP fails and increments attempts
@@ -107,7 +107,7 @@ class ClientRegistrationTest extends TestCase
         $this->postJson(route('mobile.auth.register'), [
             'name' => 'أحمد محمود',
             'phone' => '010 9988 7766',
-            'password' => 'MobilePass123',
+            'password' => 'MobilePass123!',
         ])->assertCreated()
             ->assertJsonPath('data.phone', '01099887766');
 
@@ -156,14 +156,14 @@ class ClientRegistrationTest extends TestCase
         $this->postJson(route('client.auth.register'), [
             'name' => 'الاسم الأول',
             'phone' => '01122334455',
-            'password' => 'FirstPass123',
+            'password' => 'FirstPass123!',
         ])->assertCreated();
 
         // 2. Re-registering unverified number updates name/password and sends fresh OTP
         $this->postJson(route('mobile.auth.register'), [
             'name' => 'الاسم المحدث',
             'phone' => '01122334455',
-            'password' => 'UpdatedPass123',
+            'password' => 'UpdatedPass123!',
         ])->assertCreated();
 
         $this->assertDatabaseHas('users', [
@@ -208,7 +208,7 @@ class ClientRegistrationTest extends TestCase
         $this->postJson(route('client.auth.register'), [
             'name' => 'محاولة مكررة',
             'phone' => '01122334455',
-            'password' => 'AnotherPass123',
+            'password' => 'AnotherPass123!',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['phone']);
 
@@ -232,7 +232,7 @@ class ClientRegistrationTest extends TestCase
             ->postJson(route('client.auth.register'), [
                 'name' => 'كريم عبد الحميد',
                 'phone' => '01023456789',
-                'password' => 'SecretPass123',
+                'password' => 'SecretPass123!',
             ])->assertCreated();
 
         Http::assertSent(function ($request): bool {
@@ -250,7 +250,7 @@ class ClientRegistrationTest extends TestCase
             ->postJson(route('client.auth.register'), [
                 'name' => 'عميل جديد',
                 'phone' => '01055554444',
-                'password' => 'SecretPass123',
+                'password' => 'SecretPass123!',
             ])
             ->assertStatus(500)
             ->assertJsonPath('success', false)

@@ -22,7 +22,7 @@ class ClientProfileTest extends TestCase
         $this->deleteJson(route('client.profile.avatar.destroy'))->assertUnauthorized();
         $this->putJson(route('client.profile.password.update'), [
             'currentPassword' => 'password',
-            'newPassword' => 'newpass123',
+            'newPassword' => 'NewPass123!',
         ])->assertUnauthorized();
         $this->deleteJson(route('client.profile.destroy'))->assertUnauthorized();
     }
@@ -192,7 +192,7 @@ class ClientProfileTest extends TestCase
         $this->actingAs($client, 'web')
             ->putJson(route('client.profile.password.update'), [
                 'currentPassword' => 'wrongpass',
-                'newPassword' => 'newpass123',
+                'newPassword' => 'NewPass123!',
             ])
             ->assertStatus(422)
             ->assertJsonStructure(['errors' => ['currentPassword']]);
@@ -210,12 +210,12 @@ class ClientProfileTest extends TestCase
         $this->actingAs($client, 'web')
             ->putJson(route('client.profile.password.update'), [
                 'currentPassword' => 'oldpass123',
-                'newPassword' => 'newpass123',
+                'newPassword' => 'NewPass123!',
             ])
             ->assertOk()
             ->assertJsonPath('success', true);
 
-        $this->assertTrue(Hash::check('newpass123', (string) $client->fresh()->password));
+        $this->assertTrue(Hash::check('NewPass123!', (string) $client->fresh()->password));
     }
 
     public function test_google_only_client_without_phone_cannot_change_password(): void
@@ -228,7 +228,7 @@ class ClientProfileTest extends TestCase
         $this->actingAs($googleClient, 'web')
             ->putJson(route('client.profile.password.update'), [
                 'currentPassword' => 'anything123',
-                'newPassword' => 'newpass123',
+                'newPassword' => 'NewPass123!',
             ])
             ->assertForbidden()
             ->assertJsonPath('success', false);

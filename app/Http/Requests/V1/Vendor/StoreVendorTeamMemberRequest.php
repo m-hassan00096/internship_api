@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\V1\Vendor;
 
+use App\Helpers\PasswordRules;
 use App\Enums\UserScope;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -21,7 +22,7 @@ class StoreVendorTeamMemberRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30', 'unique:users,phone'],
-            'password' => ['nullable', 'string', 'min:8', 'max:100'],
+            'password' => ['nullable', ...PasswordRules::rules()],
             'role' => ['required', 'string', 'max:100'],
             'status' => ['nullable', 'string', 'in:active,pending,blocked,inactive,0,1,2,3'],
             'avatar' => $this->hasFile('avatar')

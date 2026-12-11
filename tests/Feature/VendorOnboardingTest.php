@@ -443,12 +443,13 @@ class VendorOnboardingTest extends TestCase
         $response = $this->postJson(route('set-password'), [
             'email' => $user->email,
             'token' => $token,
-            'password' => 'newpassword123',
-            'password_confirmation' => 'newpassword123',
+            'password' => 'NewPassword123!',
+            'passwordConfirmation' => 'NewPassword123!',
         ]);
 
         $response->assertUnprocessable()
-            ->assertJsonPath('success', false);
+            ->assertJsonPath('success', false)
+            ->assertJsonValidationErrors(['token']);
     }
 
     public function test_validation_attributes_are_localized_in_english(): void

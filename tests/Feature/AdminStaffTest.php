@@ -171,7 +171,7 @@ class AdminStaffTest extends TestCase
             'name' => 'طارق العمري',
             'email' => 'tariq.ops@baytfolio.com',
             'phone' => '01099887766',
-            'password' => 'secretPass123',
+            'password' => 'SecretPass123!',
             'role' => 'Operations Admin',
             'userActive' => 'active',
         ];
@@ -194,7 +194,7 @@ class AdminStaffTest extends TestCase
 
         $createdUser = User::where('email', 'tariq.ops@baytfolio.com')->first();
         $this->assertNotNull($createdUser);
-        $this->assertTrue(Hash::check('secretPass123', $createdUser->password));
+        $this->assertTrue(Hash::check('SecretPass123!', $createdUser->password));
         setPermissionsTeamId(1);
         $this->assertTrue($createdUser->hasRole('Operations Admin'));
     }
@@ -212,7 +212,7 @@ class AdminStaffTest extends TestCase
             ->postJson(route('admin.staff.store'), [
                 'name' => 'شخص مكرر',
                 'email' => $existingUser->email,
-                'password' => 'password123',
+                'password' => 'Password123!',
                 'role' => 'CMS Admin',
             ])
             ->assertUnprocessable()
@@ -241,7 +241,7 @@ class AdminStaffTest extends TestCase
             'name' => 'محمد أحمد المحدث',
             'role' => 'Moderator',
             'userActive' => 'blocked',
-            'password' => 'newPassword123',
+            'password' => 'NewPassword123!',
         ];
 
         $response = $this->actingAs($this->superAdmin, 'web')
@@ -256,7 +256,7 @@ class AdminStaffTest extends TestCase
         $member->refresh();
         $this->assertSame('محمد أحمد المحدث', $member->name);
         $this->assertSame(UserActive::BLOCKED, $member->user_active);
-        $this->assertTrue(Hash::check('newPassword123', $member->password));
+        $this->assertTrue(Hash::check('NewPassword123!', $member->password));
         setPermissionsTeamId(1);
         $this->assertTrue($member->hasRole('Moderator'));
     }

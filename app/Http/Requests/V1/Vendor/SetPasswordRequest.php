@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\V1\Vendor;
 
+use App\Helpers\PasswordRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SetPasswordRequest extends FormRequest
@@ -19,7 +20,7 @@ class SetPasswordRequest extends FormRequest
         return [
             'email' => ['required', 'email'],
             'token' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:8', 'confirmed:passwordConfirmation'],
+            'password' => ['required', ...PasswordRules::rules(), 'confirmed:passwordConfirmation'],
         ];
     }
 

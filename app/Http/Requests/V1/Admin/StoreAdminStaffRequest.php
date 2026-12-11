@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\V1\Admin;
 
+use App\Helpers\PasswordRules;
 use App\Enums\UserScope;
 use Illuminate\Foundation\Http\FormRequest;
 use Spatie\Permission\Models\Role;
@@ -40,7 +41,7 @@ class StoreAdminStaffRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'min:3', 'max:100'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'max:64'],
+            'password' => ['required', ...PasswordRules::rules()],
             'phone' => ['nullable', 'string', 'max:20', 'unique:users,phone'],
             'role' => ['required', 'string', 'exists:roles,name'],
             'userActive' => ['nullable', 'in:active,inactive,blocked,0,1,2,3'],

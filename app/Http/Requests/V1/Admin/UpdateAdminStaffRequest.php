@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\V1\Admin;
 
+use App\Helpers\PasswordRules;
 use App\Enums\UserScope;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -43,7 +44,7 @@ class UpdateAdminStaffRequest extends FormRequest
         return [
             'name' => ['sometimes', 'required', 'string', 'min:3', 'max:100'],
             'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($id)],
-            'password' => ['nullable', 'string', 'min:8', 'max:64'],
+            'password' => ['nullable', ...PasswordRules::rules()],
             'phone' => ['nullable', 'string', 'max:20', Rule::unique('users', 'phone')->ignore($id)],
             'role' => ['sometimes', 'required', 'string', 'exists:roles,name'],
             'userActive' => ['sometimes', 'in:active,inactive,blocked,0,1,2,3'],

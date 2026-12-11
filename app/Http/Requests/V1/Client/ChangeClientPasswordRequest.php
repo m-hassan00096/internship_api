@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\V1\Client;
 
+use App\Helpers\PasswordRules;
 use App\Enums\UserScope;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -19,7 +20,7 @@ class ChangeClientPasswordRequest extends FormRequest
     {
         return [
             'currentPassword' => ['required', 'string', 'max:100'],
-            'newPassword' => ['required', 'string', 'min:8', 'max:100'],
+            'newPassword' => ['required', ...PasswordRules::rules()],
         ];
     }
 

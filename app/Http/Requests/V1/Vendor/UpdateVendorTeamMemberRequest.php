@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\V1\Vendor;
 
+use App\Helpers\PasswordRules;
 use App\Enums\UserScope;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -24,7 +25,7 @@ class UpdateVendorTeamMemberRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($memberId)],
             'phone' => ['nullable', 'string', 'max:30', Rule::unique('users', 'phone')->ignore($memberId)],
-            'password' => ['nullable', 'string', 'min:8', 'max:100'],
+            'password' => ['nullable', ...PasswordRules::rules()],
             'role' => ['sometimes', 'required', 'string', 'max:100'],
             'status' => ['sometimes', 'required', 'string', 'in:active,pending,blocked,inactive,0,1,2,3'],
             'avatar' => $this->hasFile('avatar')

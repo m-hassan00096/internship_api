@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\V1\ResetPassword;
 
+use App\Helpers\PasswordRules;
 use App\Enums\UserScope;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Password;
 
 class ResetPasswordRequest extends FormRequest
 {
@@ -35,8 +35,7 @@ class ResetPasswordRequest extends FormRequest
             'resetToken' => ['required', 'string'],
             'password' => [
                 'required',
-                'string',
-                Password::min(8)->numbers()->symbols(),
+                ...PasswordRules::rules(),
                 'confirmed:passwordConfirmation',
             ],
         ];

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\V1\Auth;
 
+use App\Helpers\PasswordRules;
 use App\Services\V1\Auth\ClientRegistrationService;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -35,7 +36,7 @@ class ClientRegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'min:2', 'max:100'],
             'phone' => ['required', 'string', 'min:8', 'max:20', 'regex:/^\+?[0-9]{8,20}$/'],
-            'password' => ['required', 'string', 'min:8', 'max:100'],
+            'password' => ['required', ...PasswordRules::rules()],
         ];
     }
 
