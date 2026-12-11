@@ -56,8 +56,10 @@ class AuthRegisterController extends Controller
      */
     public function resendOtp(ResendPhoneOtpRequest $request): JsonResponse
     {
+        $this->registrationService->resendOtp($request->validated()['phone']);
+
         return ApiResponse::success(
-            $this->registrationService->resendOtp($request->validated()['phone']),
+            null,
             __('auth.registration.otp_resent')
         );
     }

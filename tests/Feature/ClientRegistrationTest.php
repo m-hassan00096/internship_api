@@ -143,7 +143,7 @@ class ClientRegistrationTest extends TestCase
 
         $this->mock(WhatsAppOtpChannel::class, function (MockInterface $mock) use (&$sentOtps): void {
             $mock->shouldReceive('send')
-                ->times(3)
+                ->times(4)
                 ->withArgs(function (string $phone, string $otp) use (&$sentOtps): bool {
                     $sentOtps[] = $otp;
 
@@ -184,6 +184,15 @@ class ClientRegistrationTest extends TestCase
             'phone' => '01122334455',
         ])->assertOk()
             ->assertJsonPath('data.phone', '01122334455');
+
+        // Web resend keeps the success message but returns no duplicate OTP metadata.
+        $this->travel(61)->seconds();
+
+        $this->postJson(route('client.auth.resend-otp'), [
+            'phone' => '01122334455',
+        ])->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data', null);
 
         $latestOtp = end($sentOtps);
         $this->assertNotFalse($latestOtp);
