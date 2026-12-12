@@ -443,3 +443,46 @@ When given this PRD and the Handoff in a new chat:
 ---
 
 **Document status:** Process specification, not a new implementation authorization or a new audit result. The Handoff records the current implementation and unresolved auth backlog. This PRD defines how to review the rest of the route groups consistently.
+
+
+## 10. Review progress and approved review record
+
+### 10.1 Vendor Showroom — review recorded (2026-12-12)
+
+- Audited source: `26a599e68849b43864929d6683959065a8afe068` on `fix/auth-contract`.
+- Coverage: 6/6 Vendor Showroom endpoints in `routes/V1/vendor.php:63-73`: profile, update, contract, verification overview, apply verification, branches.
+- Status: **static review completed; findings recorded and accepted for tracking.** Not implemented, not runtime-verified, not merged. User requested documenting the outcome and moving to the next group, not authorizing code fixes. Existing unresolved findings remain open.
+- Design reference: five user-provided Showroom Profile screenshots (Identity & Media, Contract, Verification steps 1–3). The screen data is largely supported by existing APIs. No additional Vendor endpoint was identified as necessary for those specific screens; branch management and other workflows were not shown.
+- Localization: static PASS for the expected Arabic/English validation messages, localized attributes, business messages, enum labels and Accept-Language support. Runtime locale/HTTP behavior remains unverified.
+- API conventions: camelCase request/response, ApiResponse, HttpStatusCode and resources generally conform. Validation behavior and error shape have outstanding gaps. Do not label the whole module production-ready.
+
+#### Design and validation findings (open; no implementation approval)
+
+| ID | Finding | Evidence / classification |
+|---|---|---|
+| ID-01 / ID-04 | Bio allows up to 2000 characters and null; WhatsApp allows null. Screenshot appears to show 500-character bio limit and required bio/WhatsApp; confirm exact UI requirements before changing validation. | `UpdateShowroomRequest.php:23-25`; design gap |
+| ID-02 / ID-03 | Phone and WhatsApp are length-limited strings, with no format validation. | `UpdateShowroomRequest.php:24-25`; standards/validation gap |
+| ID-05 | businessTypeId checks existence but not active state, although the public business types list only returns active records. | `UpdateShowroomRequest.php:22`, `BusinessTypeController.php:15-18` |
+| SEC-03 / ID-06–09 | Logo/coverImage accept uploaded images (jpg/jpeg/png/webp, up to 5120 KB) or nullable strings (max 500 vs DB string columns of default length 255); no ownership validation for supplied paths; old file deleted before new upload is persisted; orphan/failed upload risks. | `UpdateShowroomRequest.php:26-31`, `ShowroomService.php:211-222`; security/integrity review required |
+| API-01 | ApplyVerificationRequest overrides failedValidation and returns 422 without the shared errors map. | `ApplyVerificationRequest.php:39-47`, `bootstrap/app.php:54-62`; confirmed contract discrepancy |
+| VER-05 / VER-11 | Verification reference is only an id; history includes current, pending and rejected records; totalPaidAmount includes current approved records as well. Design separates current and prior periods. | `ShowroomService.php:163-178`, `ShowroomVerificationResource.php:29-44`; design/contract gap |
+| VER-04 | Approved amounts are treated as paid; no payment status or receipt is tracked by this flow. Confirm whether Admin approval constitutes payment confirmation. | `ShowroomService.php:168-170`; business decision |
+| CTR-06 | Usage percentage is not returned; frontend can calculate from used/max with zero handling. | `ShowroomContractResource.php:33-44`; not a required new API |
+
+The month field is a required integer 1–36; the vendor service calculates price server-side (1500 per month). The three preset durations and custom duration are supported. The contract screen's dates, amount, number and usage counts are present. Name validation is generally appropriate for the supplied design.
+
+#### Other findings retained for later issue-level approval
+
+- SEC-01: vendor showroom view/update/contract permissions are seeded but not enforced by showroom routes or requests. SEC-02/04/06: blocked session, suspended showroom and CSRF policy gaps/risks. SEC-05: commercial contract files on public disk require confidentiality review.
+- CTR-01/02: room/package creation quota checks skip when no active contract or max=0; check-then-create race. CTR-03/04/05: fallback to non-active contracts, stored status/date inconsistencies and end-day boundary. CTR-07–10: quota counting semantics, contract overlap/number generation and file URL behavior.
+- VER-01/03: Admin management creates a separate record rather than resolving the pending Vendor request; old pending record can block future submissions. VER-02: concurrent pending request risk. VER-06–10: expiration status, renewal policy, Admin amount and duration rules, month-end arithmetic. VER-12: unbounded verification history.
+- ID-10: client detail prioritizes main branch phone/WhatsApp over showroom contacts; confirm intended ownership of contact information. ID-11: empty update returns success.
+- BR-02–06: main branch uniqueness/active state, list includes inactive branches, branch CRUD not shown as a requirement, no pagination. DB-01–09: one-showroom-per-owner invariant, overlapping periods/pending/primary branch constraints, index/date filtering, financial precision, naming, cascade/history policy.
+- PERF-01–04: unnecessary eager loads, repeated isVerified query, post-update reload, unbounded history. No direct N+1 confirmed within these six endpoints. No measured SQL performance or concurrency tests.
+- ARC-01–04: mixed service responsibilities, duplicated media URL helper, methods unused in this route group (global usage unverified), hardcoded verification price. API-02/03: missing showroom currently returns 400 by design/test; flags serialized as 0/1, not booleans; preserve until explicit contract approval.
+- Postman: 6/6 routes present, zero saved examples and zero request descriptions in this group. Verification GET contains unrelated idToken body; update lacks businessTypeId and multipart example; headers and enum descriptions incomplete. Postman unchanged; update separately only when authorized.
+- Tests: 11 VendorShowroomTest methods inspected; targeted permission, concurrent requests, lifecycle, media failure, end-day and validation envelope gaps remain. No PHPUnit/Newman or deployment checks run.
+
+#### Continuation
+
+Next proposed Vendor group: Categories & Tags (two GET routes), then Rooms, Packages, Promotions & Promotion Types, Reviews. Roles & Team were proposed earlier but not yet reviewed; keep them pending. Follow the user's requested concise reporting style: focus on design alignment, validation and Arabic messages, with significant confirmed issues and open business decisions separately. Apply the full checklist internally; do not modify application code or Postman unless the user explicitly approves the relevant changes.
