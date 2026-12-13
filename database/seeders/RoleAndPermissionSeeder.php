@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Enums\PermissionScope;
 use App\Enums\UserActive;
 use App\Enums\UserScope;
 use App\Models\Permission;
@@ -46,6 +45,9 @@ class RoleAndPermissionSeeder extends Seeder
             'view categories and tags',
             'manage categories and tags',
             'view products',
+            'manage products',
+            'view orders',
+            'view profile',
             'view packages',
             'manage packages',
             'view reviews',
@@ -62,12 +64,7 @@ class RoleAndPermissionSeeder extends Seeder
         ];
 
         foreach ($adminPermissions as $permission) {
-            Permission::query()->updateOrCreate([
-                'name' => $permission,
-                'guard_name' => 'web',
-            ], [
-                'scope' => PermissionScope::ADMIN,
-            ]);
+            Permission::findOrCreate($permission, 'web', UserScope::ADMIN);
         }
 
         // Vendor permissions
@@ -103,12 +100,11 @@ class RoleAndPermissionSeeder extends Seeder
         ];
 
         foreach ($vendorPermissions as $permission) {
-            Permission::query()->updateOrCreate([
-                'name' => $permission,
-                'guard_name' => 'web',
-            ], [
-                'scope' => PermissionScope::VENDOR,
-            ]);
+            Permission::findOrCreate($permission, 'web', UserScope::VENDOR);
+        }
+
+        foreach (['view profile', 'update profile'] as $permission) {
+            Permission::findOrCreate($permission, 'web', UserScope::CLIENT);
         }
 
         // Refresh the cache explicitly because DatabaseSeeder disables model events.
@@ -119,11 +115,11 @@ class RoleAndPermissionSeeder extends Seeder
 
         // Super Admin (Admin Portal)
         $superAdminRole = Role::findOrCreate('Super Admin', 'web');
-        $superAdminRole->syncPermissions(Permission::all());
+        $superAdminRole->syncPermissions(Permission::forAdmin()->where('guard_name', 'web')->get());
 
         // Commercial Admin
         $commercialAdminRole = Role::findOrCreate('Commercial Admin', 'web');
-        $commercialAdminRole->syncPermissions([
+        $commercialAdminRole->syncPermissions(Permission::forNames([
             'view vendor registrations',
             'manage vendor registrations',
             'view showrooms',
@@ -140,11 +136,11 @@ class RoleAndPermissionSeeder extends Seeder
             'view reports',
             'view admin users',
             'view audit logs',
-        ]);
+        ], UserScope::ADMIN));
 
         // Operations Admin
         $operationsAdminRole = Role::findOrCreate('Operations Admin', 'web');
-        $operationsAdminRole->syncPermissions([
+        $operationsAdminRole->syncPermissions(Permission::forNames([
             'view reports',
             'view vendor registrations',
             'update vendor registration status',
@@ -152,38 +148,38 @@ class RoleAndPermissionSeeder extends Seeder
             'reject vendor registrations',
             'view showrooms',
             'manage showrooms',
-        ]);
+        ], UserScope::ADMIN));
 
         // CMS Admin
         $cmsAdminRole = Role::findOrCreate('CMS Admin', 'web');
-        $cmsAdminRole->syncPermissions([
+        $cmsAdminRole->syncPermissions(Permission::forNames([
             'view cms',
             'manage cms',
-        ]);
+        ], UserScope::ADMIN));
 
         // Moderator
         $moderatorRole = Role::findOrCreate('Moderator', 'web');
-        $moderatorRole->syncPermissions([
+        $moderatorRole->syncPermissions(Permission::forNames([
             'view reviews',
             'manage reviews',
-        ]);
+        ], UserScope::ADMIN));
 
         // Advertiser
         $advertiserRole = Role::findOrCreate('Advertiser', 'web');
-        $advertiserRole->syncPermissions([
+        $advertiserRole->syncPermissions(Permission::forNames([
             'view promotions',
             'manage promotions',
-        ]);
+        ], UserScope::ADMIN));
 
         // Admin Support (Admin Staff - backwards compatibility)
         $adminSupportRole = Role::findOrCreate('Admin Support', 'web');
-        $adminSupportRole->syncPermissions([
+        $adminSupportRole->syncPermissions(Permission::forNames([
             'view users',
             'view reports',
             'view orders',
             'view profile',
             'view vendor registrations',
-        ]);
+        ], UserScope::ADMIN));
 
         // 4. Seed Figma 8 admin staff members
         $admin1 = User::firstOrCreate(
@@ -291,11 +287,11 @@ class RoleAndPermissionSeeder extends Seeder
         setPermissionsTeamId($vendor1->id);
 
         $vendor1OwnerRole = Role::findOrCreate('Owner', 'web');
-        $vendor1OwnerRole->syncPermissions(Permission::forVendor()->pluck('name')->all());
+        $vendor1OwnerRole->syncPermissions(Permission::forVendor()->where('guard_name', 'web')->get());
         $vendor1->syncRoles([$vendor1OwnerRole]);
 
         $vendor1ManagerRole = Role::findOrCreate('Manager', 'web');
-        $vendor1ManagerRole->syncPermissions([
+        $vendor1ManagerRole->syncPermissions(Permission::forNames([
             'vendor.showroom.view',
             'vendor.showroom.update',
             'vendor.rooms.view',
@@ -314,10 +310,10 @@ class RoleAndPermissionSeeder extends Seeder
             'vendor.promotions.create',
             'vendor.promotions.view',
             'vendor.team.view',
-        ]);
+        ], UserScope::VENDOR));
 
         $vendor1ContentRole = Role::findOrCreate('Content Editor', 'web');
-        $vendor1ContentRole->syncPermissions([
+        $vendor1ContentRole->syncPermissions(Permission::forNames([
             'vendor.showroom.view',
             'vendor.showroom.update',
             'vendor.rooms.view',
@@ -328,14 +324,14 @@ class RoleAndPermissionSeeder extends Seeder
             'vendor.packages.create',
             'vendor.packages.update',
             'vendor.packages.media',
-        ]);
+        ], UserScope::VENDOR));
 
         $vendor1ModeratorRole = Role::findOrCreate('Review Moderator', 'web');
-        $vendor1ModeratorRole->syncPermissions([
+        $vendor1ModeratorRole->syncPermissions(Permission::forNames([
             'vendor.reviews.view',
             'vendor.reviews.reply',
             'vendor.reviews.update_reply',
-        ]);
+        ], UserScope::VENDOR));
 
         $cashier1 = User::firstOrCreate(
             ['email' => 'cashier1@example.com'],
@@ -366,7 +362,7 @@ class RoleAndPermissionSeeder extends Seeder
         setPermissionsTeamId($vendor2->id);
 
         $vendor2OwnerRole = Role::findOrCreate('Owner', 'web');
-        $vendor2OwnerRole->syncPermissions([
+        $vendor2OwnerRole->syncPermissions(Permission::forNames([
             'view orders',
             'create orders',
             'update orders',
@@ -374,17 +370,17 @@ class RoleAndPermissionSeeder extends Seeder
             'manage staff',
             'view profile',
             'update profile',
-        ]);
+        ], UserScope::VENDOR));
         $vendor2->syncRoles([$vendor2OwnerRole]);
 
         $vendor2CashierRole = Role::findOrCreate('Cashier', 'web');
-        $vendor2CashierRole->syncPermissions([
+        $vendor2CashierRole->syncPermissions(Permission::forNames([
             'view orders',
             'create orders',
             'update orders',
             'view profile',
             'update profile',
-        ]);
+        ], UserScope::VENDOR));
 
         $cashier2 = User::firstOrCreate(
             ['email' => 'cashier2@example.com'],
@@ -412,9 +408,11 @@ class RoleAndPermissionSeeder extends Seeder
         );
         $client->update(['user_active' => UserActive::ACTIVE]);
         setPermissionsTeamId(1);
-        $client->syncPermissions([
+        $client->syncPermissions(Permission::forNames([
             'view profile',
             'update profile',
-        ]);
+        ], UserScope::CLIENT));
+
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
     }
 }

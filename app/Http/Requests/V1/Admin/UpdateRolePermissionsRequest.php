@@ -4,6 +4,7 @@ namespace App\Http\Requests\V1\Admin;
 
 use App\Enums\UserScope;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateRolePermissionsRequest extends FormRequest
 {
@@ -24,7 +25,11 @@ class UpdateRolePermissionsRequest extends FormRequest
     {
         return [
             'permissions' => ['required', 'array'],
-            'permissions.*' => ['required', 'string', 'exists:permissions,name'],
+            'permissions.*' => [
+                'required',
+                'string',
+                Rule::exists('permissions', 'name')->where('scope', UserScope::ADMIN->value)->where('guard_name', 'web'),
+            ],
         ];
     }
 }

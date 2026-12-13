@@ -2,7 +2,6 @@
 
 namespace App\Services\V1\Vendor;
 
-use App\Enums\PermissionScope;
 use App\Enums\UserScope;
 use App\Models\Permission;
 use App\Models\User;
@@ -162,11 +161,10 @@ class VendorRolePermissionService
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         foreach (self::allModulePermissionKeys() as $permName) {
-            $perm = Permission::findOrCreate($permName, 'web');
-            if ($perm->scope !== PermissionScope::VENDOR) {
-                $perm->update(['scope' => PermissionScope::VENDOR]);
-            }
+            Permission::findOrCreate($permName, 'web', UserScope::VENDOR);
         }
+
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         $previousTeamId = getPermissionsTeamId();
 
@@ -185,9 +183,9 @@ class VendorRolePermissionService
                         'guard_name' => 'web',
                         'team_id' => $ownerId,
                     ]);
-                    $role->syncPermissions($perms);
+                    $role->syncPermissions(Permission::forNames($perms, UserScope::VENDOR));
                 } elseif ($roleName === self::PROTECTED_ROLE && $role->permissions()->count() === 0) {
-                    $role->syncPermissions($perms);
+                    $role->syncPermissions(Permission::forNames($perms, UserScope::VENDOR));
                 }
             }
         } finally {
@@ -267,7 +265,7 @@ class VendorRolePermissionService
                 'team_id' => $ownerId,
             ]);
 
-            $role->syncPermissions($data['permissions'] ?? []);
+            $role->syncPermissions(Permission::forNames($data['permissions'] ?? [], UserScope::VENDOR));
 
             return $this->formatRole($role->load('permissions'), $ownerId);
         } finally {
@@ -322,7 +320,7 @@ class VendorRolePermissionService
             $role->save();
 
             if (array_key_exists('permissions', $data)) {
-                $role->syncPermissions($data['permissions'] ?? []);
+                $role->syncPermissions(Permission::forNames($data['permissions'] ?? [], UserScope::VENDOR));
             }
 
             return $this->formatRole($role->fresh('permissions'), $ownerId);
@@ -400,7 +398,7 @@ class VendorRolePermissionService
         $allKeys = self::allModulePermissionKeys();
         $assignedKeys = $role->name === self::PROTECTED_ROLE
             ? $allKeys
-            : array_values(array_intersect($allKeys, $role->permissions->pluck('name')->all()));
+            : array_values(array_intersect($allKeys, $role->permissions->where('scope', UserScope::VENDOR)->pluck('name')->all()));
 
         $labelKey = 'vendor/team.default_roles.'.$role->name.'.label';
         $descKey = 'vendor/team.default_roles.'.$role->name.'.description';

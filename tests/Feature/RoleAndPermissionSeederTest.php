@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Enums\PermissionScope;
+use App\Enums\UserScope;
 use App\Models\Permission;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -23,7 +23,7 @@ class RoleAndPermissionSeederTest extends TestCase
         $this->assertDatabaseHas('permissions', [
             'name' => 'manage products',
             'guard_name' => 'web',
-            'scope' => PermissionScope::VENDOR->value,
+            'scope' => UserScope::VENDOR->value,
         ]);
 
         $vendor = User::where('email', 'vendor1@example.com')->firstOrFail();
@@ -50,7 +50,7 @@ class RoleAndPermissionSeederTest extends TestCase
 
         $this->assertSame($permissionIds, Permission::orderBy('id')->pluck('id')->all());
         $this->assertSame($roleIds, Role::orderBy('id')->pluck('id')->all());
-        $this->assertSame(1, Permission::where('name', 'manage products')->where('guard_name', 'web')->count());
+        $this->assertSame(2, Permission::where('name', 'manage products')->where('guard_name', 'web')->count());
 
         $vendor = User::where('email', 'vendor1@example.com')->firstOrFail();
         setPermissionsTeamId($vendor->id);

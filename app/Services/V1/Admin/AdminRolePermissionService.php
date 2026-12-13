@@ -3,6 +3,7 @@
 namespace App\Services\V1\Admin;
 
 use App\Enums\UserScope;
+use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
@@ -119,7 +120,7 @@ class AdminRolePermissionService
             ->whereHas('roles', fn ($q) => $q->where('roles.id', $role->id))
             ->count();
 
-        $rolePermissions = $role->permissions->pluck('name')->all();
+        $rolePermissions = $role->permissions->where('scope', UserScope::ADMIN)->pluck('name')->all();
 
         $modules = [];
         foreach (self::MODULE_PERMISSIONS as $moduleKey => $moduleData) {
@@ -174,7 +175,7 @@ class AdminRolePermissionService
             ]);
         }
 
-        $role->syncPermissions($permissions);
+        $role->syncPermissions(Permission::forNames($permissions, UserScope::ADMIN));
 
         return $this->getRolePermissions($role->id);
     }
