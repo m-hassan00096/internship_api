@@ -16,11 +16,11 @@ use Illuminate\Validation\ValidationException;
 
 class ClientRegistrationService
 {
-    public const int OTP_TTL_MINUTES = 10;
+    public const OTP_TTL_MINUTES = 10;
 
-    public const int RESEND_COOLDOWN_SECONDS = 60;
+    public const RESEND_COOLDOWN_SECONDS = 60;
 
-    public const int MAX_ATTEMPTS = 5;
+    public const MAX_ATTEMPTS = 5;
 
     public function __construct(
         private WhatsAppOtpChannel $whatsAppChannel
