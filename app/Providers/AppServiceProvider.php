@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Enums\UserScope;
 use App\Models\Package;
+use App\Models\Permission;
+use App\Models\User;
 use App\Models\Room;
 use App\Models\Showroom;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -25,7 +28,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::before(function ($user, $ability) {
-            return method_exists($user, 'hasRole') && $user->hasRole('Super Admin') ? true : null;
+            return $user instanceof User
+                && $user->role === UserScope::ADMIN
+                && $user->hasRole('Super Admin')
+                && Permission::existsByName($ability, UserScope::ADMIN)
+                ? true : null;
         });
 
         Relation::morphMap([

@@ -139,7 +139,7 @@ class VendorRegistrationService
             try {
                 setPermissionsTeamId($user->id);
                 $ownerRole = Role::findOrCreate('Owner', 'web');
-                $vendorPermissions = Permission::forVendor()->pluck('name');
+                $vendorPermissions = Permission::forVendor()->where('guard_name', 'web')->get();
 
                 if ($vendorPermissions->isNotEmpty()) {
                     $ownerRole->syncPermissions($vendorPermissions);

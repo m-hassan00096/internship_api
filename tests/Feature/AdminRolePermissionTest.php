@@ -145,6 +145,16 @@ class AdminRolePermissionTest extends TestCase
             ->assertJsonValidationErrors(['role']);
     }
 
+    public function test_admin_cannot_assign_vendor_only_permission(): void
+    {
+        $this->actingAs($this->superAdmin, 'web')
+            ->putJson(route('admin.roles.permissions.update', ['role' => 'Commercial Admin']), [
+                'permissions' => ['vendor.rooms.view'],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['permissions.0']);
+    }
+
     public function test_update_role_permissions_validates_required_array_and_valid_permission_names(): void
     {
         $this->actingAs($this->superAdmin, 'web')

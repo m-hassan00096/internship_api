@@ -14,12 +14,23 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Contracts\Permission as PermissionContract;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
+use Spatie\Permission\PermissionRegistrar;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, HasRoles, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+    use HasRoles {
+        filterPermission as private spatieFilterPermission;
+        hasPermissionTo as private spatieHasPermissionTo;
+        hasDirectPermission as private spatieHasDirectPermission;
+        getPermissionsViaRoles as private spatieGetPermissionsViaRoles;
+        getAllPermissions as private spatieGetAllPermissions;
+    }
 
     protected $fillable = [
         'name',
@@ -58,6 +69,80 @@ class User extends Authenticatable
     protected function active(Builder $query): Builder
     {
         return $query->where('user_active', UserActive::ACTIVE);
+    }
+
+    /**
+     * Resolve permissions within this user's scope, including explicit IDs and models.
+     */
+    public function filterPermission($permission, $guardName = null): PermissionContract
+    {
+        $guardName ??= $this->getDefaultGuardName();
+
+        if ($permission instanceof \BackedEnum) {
+            $permission = $permission->value;
+        }
+
+        if (! ($this->role instanceof UserScope)) {
+            throw new PermissionDoesNotExist;
+        }
+
+        $resolved = is_string($permission) && ! PermissionRegistrar::isUid($permission)
+            ? Permission::findByName($permission, $guardName, $this->role)
+            : $this->spatieFilterPermission($permission, $guardName);
+
+        if (! ($resolved instanceof Permission) || $resolved->scope !== $this->role || $resolved->guard_name !== $guardName) {
+            throw PermissionDoesNotExist::create((string) $resolved->name, $guardName);
+        }
+
+        return $resolved;
+    }
+
+    public function hasPermissionTo($permission, $guardName = null): bool
+    {
+        try {
+            return $this->spatieHasPermissionTo($permission, $guardName);
+        } catch (PermissionDoesNotExist) {
+            return false;
+        }
+    }
+
+    public function hasDirectPermission($permission): bool
+    {
+        try {
+            return $this->spatieHasDirectPermission($permission);
+        } catch (PermissionDoesNotExist) {
+            return false;
+        }
+    }
+
+    protected function getStoredPermission($permissions)
+    {
+        if (is_array($permissions) || $permissions instanceof Collection) {
+            return collect($permissions)->map(fn ($permission) => $this->filterPermission($permission));
+        }
+
+        return $this->filterPermission($permissions);
+    }
+
+    public function getPermissionsViaRoles(): Collection
+    {
+        return $this->spatieGetPermissionsViaRoles()
+            ->filter(fn (Permission $permission) => $permission->scope === $this->role)
+            ->values();
+    }
+
+    public function getAllPermissions(): Collection
+    {
+        return $this->spatieGetAllPermissions()
+            ->filter(fn (Permission $permission) => $permission->scope === $this->role)
+            ->values();
+    }
+
+    public function getPermissionNames(): Collection
+    {
+        return $this->permissions
+            ->filter(fn (Permission $permission) => $permission->scope === $this->role)
+            ->pluck('name');
     }
 
     public function isActive(): bool
