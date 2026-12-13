@@ -46,7 +46,6 @@ class RoleAndPermissionSeeder extends Seeder
             'view categories and tags',
             'manage categories and tags',
             'view products',
-            'manage products',
             'view packages',
             'manage packages',
             'view reviews',
@@ -63,7 +62,10 @@ class RoleAndPermissionSeeder extends Seeder
         ];
 
         foreach ($adminPermissions as $permission) {
-            Permission::findOrCreate($permission, 'web')->update([
+            Permission::query()->updateOrCreate([
+                'name' => $permission,
+                'guard_name' => 'web',
+            ], [
                 'scope' => PermissionScope::ADMIN,
             ]);
         }
@@ -101,10 +103,16 @@ class RoleAndPermissionSeeder extends Seeder
         ];
 
         foreach ($vendorPermissions as $permission) {
-            Permission::findOrCreate($permission, 'web')->update([
+            Permission::query()->updateOrCreate([
+                'name' => $permission,
+                'guard_name' => 'web',
+            ], [
                 'scope' => PermissionScope::VENDOR,
             ]);
         }
+
+        // Refresh the cache explicitly because DatabaseSeeder disables model events.
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         // 3. Create global roles and assign permissions
         setPermissionsTeamId(null);
