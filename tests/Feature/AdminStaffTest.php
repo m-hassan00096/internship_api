@@ -282,7 +282,7 @@ class AdminStaffTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('success', true);
 
-        $this->assertDatabaseMissing('users', ['id' => $member->id]);
+        $this->assertSoftDeleted('users', ['id' => $member->id]);
     }
 
     public function test_staff_cannot_delete_themselves(): void

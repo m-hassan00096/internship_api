@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VendorRegistrationHistory extends Model
 {
-    public const ?string UPDATED_AT = null;
+    public const UPDATED_AT = null;
 
     protected $fillable = [
         'vendor_registration_id',

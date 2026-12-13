@@ -180,7 +180,7 @@ class VendorTeamAndRolesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true);
 
-        $this->assertDatabaseMissing('users', ['id' => $memberId]);
+        $this->assertSoftDeleted('users', ['id' => $memberId]);
 
         // Cannot delete Owner
         $this->actingAs($owner, 'web')
