@@ -230,6 +230,51 @@ class PasswordResetTest extends TestCase
         });
     }
 
+    public function test_whatsapp_channel_sends_twilio_message_and_normalizes_egyptian_phone(): void
+    {
+        Config::set('services.whatsapp.driver', 'twilio');
+        Config::set('services.whatsapp.twilio_sid', 'AC1234567890');
+        Config::set('services.whatsapp.twilio_token', 'twilio-secret-token');
+        Config::set('services.whatsapp.twilio_whatsapp_from', '+14155238886');
+
+        Http::fake([
+            'https://api.twilio.com/2010-04-01/Accounts/AC1234567890/Messages.json' => Http::response(['sid' => 'SM123'], 201),
+        ]);
+
+        $channel = new WhatsAppOtpChannel;
+        $channel->send('01012345678', '654321', 10);
+
+        Http::assertSent(function ($request): bool {
+            return $request->url() === 'https://api.twilio.com/2010-04-01/Accounts/AC1234567890/Messages.json'
+                && $request['From'] === 'whatsapp:+14155238886'
+                && $request['To'] === 'whatsapp:+201012345678'
+                && str_contains((string) $request['Body'], '654321');
+        });
+    }
+
+    public function test_whatsapp_channel_sends_kapso_message_and_normalizes_egyptian_phone(): void
+    {
+        Config::set('services.whatsapp.driver', 'kapso');
+        Config::set('services.whatsapp.kapso_base_url', 'https://api.kapso.ai/meta/whatsapp/v24.0');
+        Config::set('services.whatsapp.kapso_api_key', 'kapso-secret-key');
+        Config::set('services.whatsapp.kapso_phone_number_id', '597907523413541');
+
+        Http::fake([
+            'https://api.kapso.ai/meta/whatsapp/v24.0/597907523413541/messages' => Http::response(['messages' => [['id' => 'wamid.2']]], 200),
+        ]);
+
+        $channel = new WhatsAppOtpChannel;
+        $channel->send('01012345678', '654321', 10);
+
+        Http::assertSent(function ($request): bool {
+            return $request->url() === 'https://api.kapso.ai/meta/whatsapp/v24.0/597907523413541/messages'
+                && $request->hasHeader('X-API-Key', 'kapso-secret-key')
+                && $request['to'] === '201012345678'
+                && $request['type'] === 'text'
+                && str_contains((string) $request['text']['body'], '654321');
+        });
+    }
+
     public function test_portals_enforce_scope_isolation_and_email_validation(): void
     {
         User::factory()->create([
