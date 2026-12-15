@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserScope;
+use BackedEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Spatie\Permission\Contracts\Permission as PermissionContract;
@@ -10,6 +11,8 @@ use Spatie\Permission\Exceptions\PermissionAlreadyExists;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 use Spatie\Permission\Guard;
 use Spatie\Permission\Models\Permission as SpatiePermission;
+
+use function Illuminate\Support\enum_value;
 
 class Permission extends SpatiePermission
 {
@@ -62,8 +65,10 @@ class Permission extends SpatiePermission
         return static::query()->create($attributes);
     }
 
-    public static function findOrCreate(string $name, ?string $guardName = null, UserScope $scope = UserScope::VENDOR): PermissionContract
+    public static function findOrCreate(BackedEnum|string $name, ?string $guardName = null, UserScope $scope = UserScope::VENDOR): PermissionContract
     {
+        $name = enum_value($name);
+
         return static::query()->firstOrCreate([
             'name' => $name,
             'guard_name' => $guardName ?? Guard::getDefaultName(static::class),
@@ -71,8 +76,9 @@ class Permission extends SpatiePermission
         ]);
     }
 
-    public static function findByName(string $name, ?string $guardName = null, ?UserScope $scope = null): PermissionContract
+    public static function findByName(BackedEnum|string $name, ?string $guardName = null, ?UserScope $scope = null): PermissionContract
     {
+        $name = enum_value($name);
         $guardName ??= Guard::getDefaultName(static::class);
         $parameters = ['name' => $name, 'guard_name' => $guardName];
 
