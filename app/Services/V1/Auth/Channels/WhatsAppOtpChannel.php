@@ -62,6 +62,125 @@ class WhatsAppOtpChannel
             return;
         }
 
+        if ($driver === 'twilio') {
+            $accountSid = (string) config('services.whatsapp.twilio_sid');
+            $authToken = (string) config('services.whatsapp.twilio_token');
+            $from = trim((string) config('services.whatsapp.twilio_whatsapp_from'));
+            $messageText = __($messageKey, [
+                'otp' => $otp,
+                'minutes' => $expiresInMinutes,
+            ]);
+
+            if ($accountSid === '' || $authToken === '' || $from === '') {
+                Log::error('Twilio WhatsApp credentials are missing.');
+
+                throw new PasswordResetException(
+                    __('auth.password_reset.whatsapp_delivery_failed'),
+                    HttpStatusCode::INTERNAL_SERVER_ERROR
+                );
+            }
+
+            if (! str_starts_with($from, 'whatsapp:')) {
+                $from = 'whatsapp:'.$from;
+            }
+
+            try {
+                $response = Http::withBasicAuth($accountSid, $authToken)
+                    ->asForm()
+                    ->acceptJson()
+                    ->timeout(10)
+                    ->post("https://api.twilio.com/2010-04-01/Accounts/{$accountSid}/Messages.json", [
+                        'From' => $from,
+                        'To' => "whatsapp:+{$normalizedPhone}",
+                        'Body' => $messageText,
+                    ]);
+            } catch (ConnectionException $exception) {
+                Log::error('Twilio WhatsApp connection failed.', [
+                    'phone' => $normalizedPhone,
+                    'error' => $exception->getMessage(),
+                ]);
+
+                throw new PasswordResetException(
+                    __('auth.password_reset.whatsapp_delivery_failed'),
+                    HttpStatusCode::INTERNAL_SERVER_ERROR
+                );
+            }
+
+            if ($response->failed()) {
+                Log::error('Twilio WhatsApp delivery failed.', [
+                    'phone' => $normalizedPhone,
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+
+                throw new PasswordResetException(
+                    __('auth.password_reset.whatsapp_delivery_failed'),
+                    HttpStatusCode::INTERNAL_SERVER_ERROR
+                );
+            }
+
+            return;
+        }
+
+        if ($driver === 'kapso') {
+            $apiKey = (string) config('services.whatsapp.kapso_api_key');
+            $phoneNumberId = (string) config('services.whatsapp.kapso_phone_number_id');
+            $baseUrl = rtrim((string) config('services.whatsapp.kapso_base_url', 'https://api.kapso.ai/meta/whatsapp/v24.0'), '/');
+            $messageText = __($messageKey, [
+                'otp' => $otp,
+                'minutes' => $expiresInMinutes,
+            ]);
+
+            if ($apiKey === '' || $phoneNumberId === '') {
+                Log::error('Kapso WhatsApp credentials are missing.');
+
+                throw new PasswordResetException(
+                    __('auth.password_reset.whatsapp_delivery_failed'),
+                    HttpStatusCode::INTERNAL_SERVER_ERROR
+                );
+            }
+
+            try {
+                $response = Http::withHeader('X-API-Key', $apiKey)
+                    ->acceptJson()
+                    ->timeout(10)
+                    ->post("{$baseUrl}/{$phoneNumberId}/messages", [
+                        'messaging_product' => 'whatsapp',
+                        'recipient_type' => 'individual',
+                        'to' => $normalizedPhone,
+                        'type' => 'text',
+                        'text' => [
+                            'body' => $messageText,
+                        ],
+                    ]);
+            } catch (ConnectionException $exception) {
+                Log::error('Kapso WhatsApp connection failed.', [
+                    'phone' => $normalizedPhone,
+                    'error' => $exception->getMessage(),
+                ]);
+
+                throw new PasswordResetException(
+                    __('auth.password_reset.whatsapp_delivery_failed'),
+                    HttpStatusCode::INTERNAL_SERVER_ERROR
+                );
+            }
+
+            if ($response->failed()) {
+                Log::error('Kapso WhatsApp delivery failed.', [
+                    'phone' => $normalizedPhone,
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+
+                throw new PasswordResetException(
+                    __('auth.password_reset.whatsapp_delivery_failed'),
+                    HttpStatusCode::INTERNAL_SERVER_ERROR
+                );
+            }
+
+            return;
+        }
+
         if ($driver !== 'meta') {
             Log::info('WhatsApp OTP generated for password reset.', [
                 'phone' => $normalizedPhone,

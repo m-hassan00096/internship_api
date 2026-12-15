@@ -43,6 +43,12 @@ return [
         'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
         'template_name' => env('WHATSAPP_OTP_TEMPLATE', 'password_reset_otp'),
         'language_code' => env('WHATSAPP_OTP_LANGUAGE', 'ar'),
+        'twilio_sid' => env('TWILIO_ACCOUNT_SID'),
+        'twilio_token' => env('TWILIO_AUTH_TOKEN'),
+        'twilio_whatsapp_from' => env('TWILIO_WHATSAPP_FROM'),
+        'kapso_base_url' => env('KAPSO_BASE_URL', 'https://api.kapso.ai/meta/whatsapp/v24.0'),
+        'kapso_api_key' => env('KAPSO_API_KEY'),
+        'kapso_phone_number_id' => env('KAPSO_PHONE_NUMBER_ID'),
     ],
 
     'google' => [
