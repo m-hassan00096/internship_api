@@ -35,7 +35,7 @@ class ClientRegistrationService
      * Register a client account (or refresh an unverified one) and send a 6-digit WhatsApp OTP.
      *
      * @param  array{name: string, phone: string, password: string}  $data
-     * @return array{phone: string, expiresInSeconds: int, resendCooldownSeconds: int}
+     * @return array{phone: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
      *
      * @throws ValidationException
      * @throws ClientRegistrationException
@@ -78,13 +78,9 @@ class ClientRegistrationService
             ]);
         }
 
-        $this->dispatchVerificationOtp($user, $phone, enforceCooldown: false);
+        $otp = $this->dispatchVerificationOtp($user, $phone, enforceCooldown: false);
 
-        return [
-            'phone' => $phone,
-            'expiresInSeconds' => self::OTP_TTL_MINUTES * 60,
-            'resendCooldownSeconds' => self::RESEND_COOLDOWN_SECONDS,
-        ];
+        return $this->otpResponse($phone, $otp);
     }
 
     /**
@@ -171,7 +167,7 @@ class ClientRegistrationService
     /**
      * Resend a fresh 6-digit verification OTP to an unverified client account.
      *
-     * @return array{phone: string, expiresInSeconds: int, resendCooldownSeconds: int}
+     * @return array{phone: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
      *
      * @throws ClientRegistrationException
      */
@@ -202,21 +198,35 @@ class ClientRegistrationService
             );
         }
 
-        $this->dispatchVerificationOtp($user, $normalizedPhone, enforceCooldown: true);
+        $otp = $this->dispatchVerificationOtp($user, $normalizedPhone, enforceCooldown: true);
 
-        return [
-            'phone' => $normalizedPhone,
+        return $this->otpResponse($normalizedPhone, $otp);
+    }
+
+    /**
+     * @return array{phone: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
+     */
+    private function otpResponse(string $phone, string $otp): array
+    {
+        $response = [
+            'phone' => $phone,
             'expiresInSeconds' => self::OTP_TTL_MINUTES * 60,
             'resendCooldownSeconds' => self::RESEND_COOLDOWN_SECONDS,
         ];
+
+        if (app()->environment('testing') && config('auth.expose_test_otp') === true) {
+            $response['otp'] = $otp;
+        }
+
+        return $response;
     }
 
     /**
      * @throws ClientRegistrationException
      */
-    private function dispatchVerificationOtp(User $user, string $phone, bool $enforceCooldown): void
+    private function dispatchVerificationOtp(User $user, string $phone, bool $enforceCooldown): string
     {
-        $throttledRemaining = DB::transaction(function () use ($user, $phone, $enforceCooldown): ?int {
+        $result = DB::transaction(function () use ($user, $phone, $enforceCooldown): array {
             $existing = PasswordResetOtp::query()
                 ->where('user_id', $user->id)
                 ->lockForUpdate()
@@ -226,7 +236,7 @@ class ClientRegistrationService
                 $cooldownEndsAt = $existing->sent_at->copy()->addSeconds(self::RESEND_COOLDOWN_SECONDS);
 
                 if ($cooldownEndsAt->isFuture()) {
-                    return max(1, (int) ceil(now()->diffInSeconds($cooldownEndsAt, false)));
+                    return ['throttled' => max(1, (int) ceil(now()->diffInSeconds($cooldownEndsAt, false)))];
                 }
             }
 
@@ -253,14 +263,16 @@ class ClientRegistrationService
                 'auth.registration.whatsapp_otp_message'
             );
 
-            return null;
+            return ['otp' => $otp];
         });
 
-        if ($throttledRemaining !== null) {
+        if (isset($result['throttled'])) {
             throw new ClientRegistrationException(
-                __('auth.password_reset.throttled', ['seconds' => $throttledRemaining]),
+                __('auth.password_reset.throttled', ['seconds' => $result['throttled']]),
                 HttpStatusCode::TOO_MANY_REQUESTS
             );
         }
+
+        return (string) $result['otp'];
     }
 }

@@ -206,6 +206,45 @@ class PasswordResetTest extends TestCase
         Mail::assertSent(PasswordResetOtpMail::class, fn (PasswordResetOtpMail $mail): bool => $mail->hasTo('client.reset@example.com'));
     }
 
+    public function test_password_reset_exposes_otp_only_in_opted_in_testing_environment(): void
+    {
+        Mail::fake();
+        Config::set('auth.expose_test_otp', true);
+
+        foreach (['testing', 'local', 'production'] as $environment) {
+            $this->app->instance('env', $environment);
+
+            $admin = User::factory()->create([
+                'email' => "admin.{$environment}@example.test",
+                'role' => UserScope::ADMIN,
+                'user_active' => UserActive::ACTIVE,
+            ]);
+
+            $response = $this->postJson(route('admin.auth.forgot-password'), [
+                'email' => $admin->email,
+            ])->assertOk();
+
+            $capturedOtp = null;
+            Mail::assertSent(PasswordResetOtpMail::class, function (PasswordResetOtpMail $mail) use ($admin, &$capturedOtp): bool {
+                if (! $mail->hasTo($admin->email)) {
+                    return false;
+                }
+
+                $capturedOtp = $mail->otp;
+
+                return strlen($capturedOtp) === 6;
+            });
+
+            if ($environment === 'testing') {
+                $response->assertJsonPath('data.otp', $capturedOtp);
+            } else {
+                $response->assertJsonPath('data', null);
+            }
+        }
+
+        $this->app->instance('env', 'testing');
+    }
+
     public function test_whatsapp_channel_sends_meta_template_and_normalizes_egyptian_phone(): void
     {
         Config::set('services.whatsapp.driver', 'meta');

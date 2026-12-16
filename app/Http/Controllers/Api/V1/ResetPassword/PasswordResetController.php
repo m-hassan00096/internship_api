@@ -24,17 +24,20 @@ class PasswordResetController extends Controller
         $scope = $this->resolveScope($request);
         $target = $this->resolveTarget($data);
 
-        $channel = $this->passwordResetService->sendOtp(
+        $result = $this->passwordResetService->sendOtp(
             $target['identifier'],
             $scope,
             $target['channel']
         );
 
-        $message = $channel === 'whatsapp'
+        $message = $result['channel'] === 'whatsapp'
             ? __('auth.password_reset.otp_sent_whatsapp')
             : __('auth.password_reset.otp_sent_email');
 
-        return ApiResponse::success(null, $message);
+        return ApiResponse::success(
+            isset($result['otp']) ? ['otp' => $result['otp']] : null,
+            $message
+        );
     }
 
     public function verifyOtp(VerifyResetOtpRequest $request): JsonResponse
