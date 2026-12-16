@@ -1,3 +1,3 @@
-# Isolated OTP test branch
+# OTP test-only behavior
 
-This branch is only for disposable testing environments with synthetic accounts. Registration, resend, and password reset responses deliberately include the OTP without an environment or configuration check. Do not deploy it with real user data, and do not merge it into develop or any production branch. Keep the test installation access-restricted. Use develop for real deployments.
+This change is explicitly intended for isolated test installations with disposable test accounts. Registration, resend, and password reset responses deliberately include the OTP without an environment or configuration check. While this change is present, develop must be treated as test-only. Keep the installation access-restricted. Do not deploy to real users or promote this change to a production branch; restore the safe OTP response behavior first.
