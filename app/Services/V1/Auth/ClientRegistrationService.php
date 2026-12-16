@@ -35,7 +35,7 @@ class ClientRegistrationService
      * Register a client account (or refresh an unverified one) and send a 6-digit WhatsApp OTP.
      *
      * @param  array{name: string, phone: string, password: string}  $data
-     * @return array{phone?: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
+     * @return array{otp: string, expiresInSeconds: int, resendCooldownSeconds: int}
      *
      * @throws ValidationException
      * @throws ClientRegistrationException
@@ -80,7 +80,11 @@ class ClientRegistrationService
 
         $otp = $this->dispatchVerificationOtp($user, $phone, enforceCooldown: false);
 
-        return $this->otpResponse($phone, $otp);
+        return [
+            'otp' => $otp,
+            'expiresInSeconds' => self::OTP_TTL_MINUTES * 60,
+            'resendCooldownSeconds' => self::RESEND_COOLDOWN_SECONDS,
+        ];
     }
 
     /**
@@ -167,7 +171,7 @@ class ClientRegistrationService
     /**
      * Resend a fresh 6-digit verification OTP to an unverified client account.
      *
-     * @return array{phone?: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
+     * @return array{otp: string, expiresInSeconds: int, resendCooldownSeconds: int}
      *
      * @throws ClientRegistrationException
      */
@@ -200,26 +204,11 @@ class ClientRegistrationService
 
         $otp = $this->dispatchVerificationOtp($user, $normalizedPhone, enforceCooldown: true);
 
-        return $this->otpResponse($normalizedPhone, $otp);
-    }
-
-    /**
-     * @return array{phone?: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
-     */
-    private function otpResponse(string $phone, string $otp): array
-    {
-        $response = [
-            'phone' => $phone,
+        return [
+            'otp' => $otp,
             'expiresInSeconds' => self::OTP_TTL_MINUTES * 60,
             'resendCooldownSeconds' => self::RESEND_COOLDOWN_SECONDS,
         ];
-
-        if (app()->environment('local', 'testing') && config('auth.expose_test_otp') === true) {
-            unset($response['phone']);
-            $response['otp'] = $otp;
-        }
-
-        return $response;
     }
 
     /**

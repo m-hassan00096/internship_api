@@ -30,7 +30,7 @@ class PasswordResetService
     ) {}
 
     /**
-     * @return array{channel: string, otp?: string}
+     * @return array{channel: string, otp: string}
      */
     public function sendOtp(string $identifier, UserScope $expectedScope, string $channel = 'email'): array
     {
@@ -87,13 +87,10 @@ class PasswordResetService
             );
         }
 
-        $response = ['channel' => $resolvedChannel];
-
-        if (app()->environment('local', 'testing') && config('auth.expose_test_otp') === true) {
-            $response['otp'] = (string) $result['otp'];
-        }
-
-        return $response;
+        return [
+            'channel' => $resolvedChannel,
+            'otp' => (string) $result['otp'],
+        ];
     }
 
     public function verifyOtp(
