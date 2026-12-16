@@ -29,7 +29,10 @@ class PasswordResetService
         private WhatsAppOtpChannel $whatsAppChannel
     ) {}
 
-    public function sendOtp(string $identifier, UserScope $expectedScope, string $channel = 'email'): string
+    /**
+     * @return array{channel: string, otp: string}
+     */
+    public function sendOtp(string $identifier, UserScope $expectedScope, string $channel = 'email'): array
     {
         $normalizedIdentifier = trim($identifier);
         $resolvedChannel = ($channel === 'whatsapp' && $expectedScope === UserScope::CLIENT)
@@ -38,7 +41,7 @@ class PasswordResetService
 
         $user = $this->findScopedUser($normalizedIdentifier, $expectedScope, $resolvedChannel);
 
-        $throttledRemaining = DB::transaction(function () use ($user, $normalizedIdentifier, $resolvedChannel): ?int {
+        $result = DB::transaction(function () use ($user, $normalizedIdentifier, $resolvedChannel): array {
             $existing = PasswordResetOtp::query()
                 ->where('user_id', $user->id)
                 ->lockForUpdate()
@@ -48,7 +51,7 @@ class PasswordResetService
                 $cooldownEndsAt = $existing->sent_at->copy()->addSeconds(self::RESEND_COOLDOWN_SECONDS);
 
                 if ($cooldownEndsAt->isFuture()) {
-                    return max(1, (int) ceil(now()->diffInSeconds($cooldownEndsAt, false)));
+                    return ['throttled' => max(1, (int) ceil(now()->diffInSeconds($cooldownEndsAt, false)))];
                 }
             }
 
@@ -74,17 +77,20 @@ class PasswordResetService
                 $this->whatsAppChannel->send((string) $user->phone, $otp, self::OTP_TTL_MINUTES);
             }
 
-            return null;
+            return ['otp' => $otp];
         });
 
-        if ($throttledRemaining !== null) {
+        if (isset($result['throttled'])) {
             throw new PasswordResetException(
-                __('auth.password_reset.throttled', ['seconds' => $throttledRemaining]),
+                __('auth.password_reset.throttled', ['seconds' => $result['throttled']]),
                 HttpStatusCode::TOO_MANY_REQUESTS
             );
         }
 
-        return $resolvedChannel;
+        return [
+            'channel' => $resolvedChannel,
+            'otp' => (string) $result['otp'],
+        ];
     }
 
     public function verifyOtp(

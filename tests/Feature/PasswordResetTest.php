@@ -43,7 +43,7 @@ class PasswordResetTest extends TestCase
         $forgotResponse->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.')
-            ->assertJsonPath('data', null);
+            ->assertJsonStructure(['success', 'message', 'data' => ['otp']]);
 
         $capturedOtp = '';
         Mail::assertSent(PasswordResetOtpMail::class, function (PasswordResetOtpMail $mail) use (&$capturedOtp): bool {
@@ -117,7 +117,7 @@ class PasswordResetTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.')
-            ->assertJsonPath('data', null);
+            ->assertJsonStructure(['success', 'message', 'data' => ['otp']]);
 
         $capturedOtp = '';
         Mail::assertSent(PasswordResetOtpMail::class, function (PasswordResetOtpMail $mail) use (&$capturedOtp): bool {
@@ -173,7 +173,7 @@ class PasswordResetTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', 'تم إرسال رمز التحقق إلى رقم الواتساب الخاص بك.')
-            ->assertJsonPath('data', null);
+            ->assertJsonStructure(['success', 'message', 'data' => ['otp']]);
 
         Mail::assertNothingSent();
 
@@ -201,7 +201,7 @@ class PasswordResetTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.')
-            ->assertJsonPath('data', null);
+            ->assertJsonStructure(['success', 'message', 'data' => ['otp']]);
 
         Mail::assertSent(PasswordResetOtpMail::class, fn (PasswordResetOtpMail $mail): bool => $mail->hasTo('client.reset@example.com'));
     }

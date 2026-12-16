@@ -41,7 +41,8 @@ class ClientRegistrationTest extends TestCase
 
         $registerResponse->assertCreated()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.phone', '+201023456789')
+            ->assertJsonMissingPath('data.phone')
+            ->assertJsonPath('data.otp', $capturedOtp)
             ->assertJsonPath('data.expiresInSeconds', 600)
             ->assertJsonPath('data.resendCooldownSeconds', 60);
 
@@ -106,7 +107,8 @@ class ClientRegistrationTest extends TestCase
             'phone' => '010 9988 7766',
             'password' => 'MobilePass123',
         ])->assertCreated()
-            ->assertJsonPath('data.phone', '01099887766');
+            ->assertJsonMissingPath('data.phone')
+            ->assertJsonPath('data.otp', $capturedOtp);
 
         $verifyResponse = $this->postJson(route('mobile.auth.verify-phone'), [
             'phone' => '01099887766',
@@ -176,13 +178,14 @@ class ClientRegistrationTest extends TestCase
         // 4. After 61 seconds, resend succeeds with new OTP
         $this->travel(61)->seconds();
 
-        $this->postJson(route('mobile.auth.resend-otp'), [
+        $resendResponse = $this->postJson(route('mobile.auth.resend-otp'), [
             'phone' => '01122334455',
         ])->assertOk()
-            ->assertJsonPath('data.phone', '01122334455');
+            ->assertJsonMissingPath('data.phone');
 
         $latestOtp = end($sentOtps);
         $this->assertNotFalse($latestOtp);
+        $resendResponse->assertJsonPath('data.otp', $latestOtp);
 
         // 5. Verify with latest OTP activates user
         $this->postJson(route('client.auth.verify-phone'), [
