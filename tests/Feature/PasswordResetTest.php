@@ -206,7 +206,7 @@ class PasswordResetTest extends TestCase
         Mail::assertSent(PasswordResetOtpMail::class, fn (PasswordResetOtpMail $mail): bool => $mail->hasTo('client.reset@example.com'));
     }
 
-    public function test_password_reset_exposes_otp_only_in_opted_in_testing_environment(): void
+    public function test_password_reset_exposes_otp_only_in_opted_in_local_or_testing_environment(): void
     {
         Mail::fake();
         Config::set('auth.expose_test_otp', true);
@@ -235,7 +235,7 @@ class PasswordResetTest extends TestCase
                 return strlen($capturedOtp) === 6;
             });
 
-            if ($environment === 'testing') {
+            if ($environment !== 'production') {
                 $response->assertJsonPath('data.otp', $capturedOtp);
             } else {
                 $response->assertJsonPath('data', null);

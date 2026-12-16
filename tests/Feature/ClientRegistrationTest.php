@@ -208,7 +208,7 @@ class ClientRegistrationTest extends TestCase
         $this->assertSame(0, PasswordResetOtp::query()->count());
     }
 
-    public function test_registration_and_resend_expose_otp_only_in_opted_in_testing_environment(): void
+    public function test_registration_and_resend_expose_otp_only_in_opted_in_local_or_testing_environment(): void
     {
         Config::set('auth.expose_test_otp', true);
 
@@ -231,24 +231,28 @@ class ClientRegistrationTest extends TestCase
                 'name' => 'Test Client',
                 'phone' => $phone,
                 'password' => 'SecretPass123',
-            ])->assertCreated()->assertJsonPath('data.phone', $phone);
+            ])->assertCreated();
 
-            if ($environment === 'testing') {
-                $register->assertJsonPath('data.otp', $capturedOtp);
+            if ($environment !== 'production') {
+                $register->assertJsonPath('data.otp', $capturedOtp)
+                    ->assertJsonMissingPath('data.phone');
             } else {
-                $register->assertJsonMissingPath('data.otp');
+                $register->assertJsonMissingPath('data.otp')
+                    ->assertJsonPath('data.phone', $phone);
             }
 
             $this->travel(61)->seconds();
 
             $resend = $this->postJson(route('mobile.auth.resend-otp'), [
                 'phone' => $phone,
-            ])->assertOk()->assertJsonPath('data.phone', $phone);
+            ])->assertOk();
 
-            if ($environment === 'testing') {
-                $resend->assertJsonPath('data.otp', $capturedOtp);
+            if ($environment !== 'production') {
+                $resend->assertJsonPath('data.otp', $capturedOtp)
+                    ->assertJsonMissingPath('data.phone');
             } else {
-                $resend->assertJsonMissingPath('data.otp');
+                $resend->assertJsonMissingPath('data.otp')
+                    ->assertJsonPath('data.phone', $phone);
             }
         }
 

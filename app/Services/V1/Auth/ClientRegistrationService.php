@@ -35,7 +35,7 @@ class ClientRegistrationService
      * Register a client account (or refresh an unverified one) and send a 6-digit WhatsApp OTP.
      *
      * @param  array{name: string, phone: string, password: string}  $data
-     * @return array{phone: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
+     * @return array{phone?: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
      *
      * @throws ValidationException
      * @throws ClientRegistrationException
@@ -167,7 +167,7 @@ class ClientRegistrationService
     /**
      * Resend a fresh 6-digit verification OTP to an unverified client account.
      *
-     * @return array{phone: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
+     * @return array{phone?: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
      *
      * @throws ClientRegistrationException
      */
@@ -204,7 +204,7 @@ class ClientRegistrationService
     }
 
     /**
-     * @return array{phone: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
+     * @return array{phone?: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
      */
     private function otpResponse(string $phone, string $otp): array
     {
@@ -214,7 +214,8 @@ class ClientRegistrationService
             'resendCooldownSeconds' => self::RESEND_COOLDOWN_SECONDS,
         ];
 
-        if (app()->environment('testing') && config('auth.expose_test_otp') === true) {
+        if (app()->environment('local', 'testing') && config('auth.expose_test_otp') === true) {
+            unset($response['phone']);
             $response['otp'] = $otp;
         }
 
