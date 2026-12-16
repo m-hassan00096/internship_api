@@ -34,9 +34,10 @@ class PasswordResetController extends Controller
             ? __('auth.password_reset.otp_sent_whatsapp')
             : __('auth.password_reset.otp_sent_email');
 
-        return ApiResponse::success([
-            'otp' => $result['otp'],
-        ], $message);
+        return ApiResponse::success(
+            isset($result['otp']) ? ['otp' => $result['otp']] : null,
+            $message
+        );
     }
 
     public function verifyOtp(VerifyResetOtpRequest $request): JsonResponse

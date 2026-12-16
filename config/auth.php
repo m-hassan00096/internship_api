@@ -114,4 +114,7 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    // Only honored in an isolated testing environment, never local or production.
+    'expose_test_otp' => env('AUTH_EXPOSE_TEST_OTP', false),
+
 ];

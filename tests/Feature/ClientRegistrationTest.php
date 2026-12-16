@@ -41,8 +41,8 @@ class ClientRegistrationTest extends TestCase
 
         $registerResponse->assertCreated()
             ->assertJsonPath('success', true)
-            ->assertJsonMissingPath('data.phone')
-            ->assertJsonPath('data.otp', $capturedOtp)
+            ->assertJsonPath('data.phone', '+201023456789')
+            ->assertJsonMissingPath('data.otp')
             ->assertJsonPath('data.expiresInSeconds', 600)
             ->assertJsonPath('data.resendCooldownSeconds', 60);
 
@@ -107,8 +107,8 @@ class ClientRegistrationTest extends TestCase
             'phone' => '010 9988 7766',
             'password' => 'MobilePass123',
         ])->assertCreated()
-            ->assertJsonMissingPath('data.phone')
-            ->assertJsonPath('data.otp', $capturedOtp);
+            ->assertJsonPath('data.phone', '01099887766')
+            ->assertJsonMissingPath('data.otp');
 
         $verifyResponse = $this->postJson(route('mobile.auth.verify-phone'), [
             'phone' => '01099887766',
@@ -178,14 +178,14 @@ class ClientRegistrationTest extends TestCase
         // 4. After 61 seconds, resend succeeds with new OTP
         $this->travel(61)->seconds();
 
-        $resendResponse = $this->postJson(route('mobile.auth.resend-otp'), [
+        $this->postJson(route('mobile.auth.resend-otp'), [
             'phone' => '01122334455',
         ])->assertOk()
-            ->assertJsonMissingPath('data.phone');
+            ->assertJsonPath('data.phone', '01122334455')
+            ->assertJsonMissingPath('data.otp');
 
         $latestOtp = end($sentOtps);
         $this->assertNotFalse($latestOtp);
-        $resendResponse->assertJsonPath('data.otp', $latestOtp);
 
         // 5. Verify with latest OTP activates user
         $this->postJson(route('client.auth.verify-phone'), [
@@ -206,6 +206,53 @@ class ClientRegistrationTest extends TestCase
         ])->assertBadRequest();
 
         $this->assertSame(0, PasswordResetOtp::query()->count());
+    }
+
+    public function test_registration_and_resend_expose_otp_only_in_opted_in_testing_environment(): void
+    {
+        Config::set('auth.expose_test_otp', true);
+
+        $capturedOtp = null;
+        $this->mock(WhatsAppOtpChannel::class, function (MockInterface $mock) use (&$capturedOtp): void {
+            $mock->shouldReceive('send')
+                ->times(6)
+                ->withArgs(function (string $phone, string $otp) use (&$capturedOtp): bool {
+                    $capturedOtp = $otp;
+
+                    return strlen($otp) === 6;
+                });
+        });
+
+        foreach (['testing', 'local', 'production'] as $index => $environment) {
+            $this->app->instance('env', $environment);
+            $phone = '0101234567'.$index;
+
+            $register = $this->postJson(route('client.auth.register'), [
+                'name' => 'Test Client',
+                'phone' => $phone,
+                'password' => 'SecretPass123',
+            ])->assertCreated()->assertJsonPath('data.phone', $phone);
+
+            if ($environment === 'testing') {
+                $register->assertJsonPath('data.otp', $capturedOtp);
+            } else {
+                $register->assertJsonMissingPath('data.otp');
+            }
+
+            $this->travel(61)->seconds();
+
+            $resend = $this->postJson(route('mobile.auth.resend-otp'), [
+                'phone' => $phone,
+            ])->assertOk()->assertJsonPath('data.phone', $phone);
+
+            if ($environment === 'testing') {
+                $resend->assertJsonPath('data.otp', $capturedOtp);
+            } else {
+                $resend->assertJsonMissingPath('data.otp');
+            }
+        }
+
+        $this->app->instance('env', 'testing');
     }
 
     public function test_whatsapp_channel_sends_registration_otp_to_local_gateway_and_handles_offline_gateway(): void

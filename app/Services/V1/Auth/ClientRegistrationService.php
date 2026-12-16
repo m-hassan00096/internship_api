@@ -35,7 +35,7 @@ class ClientRegistrationService
      * Register a client account (or refresh an unverified one) and send a 6-digit WhatsApp OTP.
      *
      * @param  array{name: string, phone: string, password: string}  $data
-     * @return array{otp: string, expiresInSeconds: int, resendCooldownSeconds: int}
+     * @return array{phone: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
      *
      * @throws ValidationException
      * @throws ClientRegistrationException
@@ -80,11 +80,7 @@ class ClientRegistrationService
 
         $otp = $this->dispatchVerificationOtp($user, $phone, enforceCooldown: false);
 
-        return [
-            'otp' => $otp,
-            'expiresInSeconds' => self::OTP_TTL_MINUTES * 60,
-            'resendCooldownSeconds' => self::RESEND_COOLDOWN_SECONDS,
-        ];
+        return $this->otpResponse($phone, $otp);
     }
 
     /**
@@ -171,7 +167,7 @@ class ClientRegistrationService
     /**
      * Resend a fresh 6-digit verification OTP to an unverified client account.
      *
-     * @return array{otp: string, expiresInSeconds: int, resendCooldownSeconds: int}
+     * @return array{phone: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
      *
      * @throws ClientRegistrationException
      */
@@ -204,11 +200,25 @@ class ClientRegistrationService
 
         $otp = $this->dispatchVerificationOtp($user, $normalizedPhone, enforceCooldown: true);
 
-        return [
-            'otp' => $otp,
+        return $this->otpResponse($normalizedPhone, $otp);
+    }
+
+    /**
+     * @return array{phone: string, expiresInSeconds: int, resendCooldownSeconds: int, otp?: string}
+     */
+    private function otpResponse(string $phone, string $otp): array
+    {
+        $response = [
+            'phone' => $phone,
             'expiresInSeconds' => self::OTP_TTL_MINUTES * 60,
             'resendCooldownSeconds' => self::RESEND_COOLDOWN_SECONDS,
         ];
+
+        if (app()->environment('testing') && config('auth.expose_test_otp') === true) {
+            $response['otp'] = $otp;
+        }
+
+        return $response;
     }
 
     /**
