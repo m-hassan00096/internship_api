@@ -89,7 +89,7 @@ class PasswordResetService
 
         $response = ['channel' => $resolvedChannel];
 
-        if (app()->environment('testing') && config('auth.expose_test_otp') === true) {
+        if (app()->environment('local', 'testing') && config('auth.expose_test_otp') === true) {
             $response['otp'] = (string) $result['otp'];
         }
 
