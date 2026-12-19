@@ -157,11 +157,12 @@ class GoogleAuthService
     }
 
     /**
-     * Handle Mobile Google Login flow.
+     * Resolve and verify a client user from a Google ID token.
      *
-     * @return array{user: array<string, mixed>, token: string}
+     * @throws GoogleAuthException
+     * @throws AccountInactiveException
      */
-    public function handleMobileLogin(string $idToken): array
+    private function resolveClientFromIdToken(string $idToken): User
     {
         $payload = $this->verifyIdToken($idToken);
 
@@ -169,7 +170,32 @@ class GoogleAuthService
         $email = (string) $payload['email'];
         $avatar = isset($payload['picture']) ? (string) $payload['picture'] : null;
 
-        $user = $this->findOrCreateUser($googleId, $email, $avatar);
+        return $this->findOrCreateUser($googleId, $email, $avatar);
+    }
+
+    /**
+     * Handle Web Client Google ID token login and start a web session.
+     *
+     * @throws GoogleAuthException
+     * @throws AccountInactiveException
+     */
+    public function handleWebTokenLogin(string $idToken): User
+    {
+        $user = $this->resolveClientFromIdToken($idToken);
+
+        Auth::guard('web')->login($user);
+
+        return $user;
+    }
+
+    /**
+     * Handle Mobile Google Login flow.
+     *
+     * @return array{user: array<string, mixed>, token: string}
+     */
+    public function handleMobileLogin(string $idToken): array
+    {
+        $user = $this->resolveClientFromIdToken($idToken);
 
         $token = $user->createToken('mobile-client')->plainTextToken;
 

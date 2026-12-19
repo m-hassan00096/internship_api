@@ -43,7 +43,7 @@ class ShowroomController extends Controller
     public function storeReview(StoreShowroomReviewRequest $request, string $showroom): JsonResponse
     {
         /** @var User $client */
-        $client = $request->user('web');
+        $client = $request->user();
 
         return ApiResponse::success(
             $this->showroomService->storeReview($client, $showroom, $request->validated()),

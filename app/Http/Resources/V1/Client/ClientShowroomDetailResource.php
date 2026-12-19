@@ -54,6 +54,8 @@ class ClientShowroomDetailResource extends JsonResource
             'packages' => $this->portfolio_packages ?? [],
             'rooms' => $this->portfolio_rooms ?? [],
             'collections' => $this->portfolio_collections ?? [],
+            'ratingBreakdown' => $this->rating_breakdown ?? [],
+            'myReview' => $this->my_review ?? null,
             'reviews' => $reviews->map(static function (Review $review): array {
                 $reply = $review->relationLoaded('reply') ? $review->reply : null;
 

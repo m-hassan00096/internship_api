@@ -10,7 +10,7 @@ class UpdateHomeSpaceRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user('web')?->role === UserScope::CLIENT;
+        return $this->user()?->role === UserScope::CLIENT;
     }
 
     /**

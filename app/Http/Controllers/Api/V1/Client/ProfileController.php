@@ -13,6 +13,7 @@ use App\Services\V1\Auth\AuthService;
 use App\Services\V1\Client\ClientProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ProfileController extends Controller
 {
@@ -88,10 +89,14 @@ class ProfileController extends Controller
 
         $this->profileService->deleteAccount($user);
 
-        $this->authService->logout(UserScope::CLIENT);
+        if (Auth::guard('web')->check()) {
+            $this->authService->logout(UserScope::CLIENT);
+        }
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return ApiResponse::success(
             null,
@@ -105,7 +110,7 @@ class ProfileController extends Controller
     private function resolveClient(Request $request): User
     {
         /** @var User $user */
-        $user = $request->user('web');
+        $user = $request->user();
 
         return $user;
     }

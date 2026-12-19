@@ -61,6 +61,8 @@ class ClientRoomDetailResource extends JsonResource
             'isSaved' => ! empty($this->is_saved) ? 1 : 0,
             'ratingAvg' => round((float) ($this->reviews_avg ?? 0), 1),
             'reviewsCount' => (int) ($this->reviews_count ?? 0),
+            'ratingBreakdown' => $this->rating_breakdown ?? [],
+            'myReview' => $this->my_review ?? null,
             'category' => $this->category ? [
                 'id' => (int) $this->category->id,
                 'name' => $this->category->localizedName(),

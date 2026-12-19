@@ -37,7 +37,8 @@ class ClientRoomService
     private const RELATED_ROOMS_LIMIT = 4;
 
     public function __construct(
-        private ClientPackageService $packageService
+        private ClientPackageService $packageService,
+        private ClientReviewService $reviewService
     ) {}
 
     public function publicQuery(): Builder
@@ -70,7 +71,7 @@ class ClientRoomService
                     ->where('ends_at', '>=', $now),
             ]);
 
-        $user = Auth::guard('web')->user();
+        $user = Auth::guard('web')->user() ?? Auth::guard('sanctum')->user();
 
         if ($user instanceof User && $user->role === UserScope::CLIENT && $user->user_active === UserActive::ACTIVE) {
             $query->withExists([
@@ -151,16 +152,28 @@ class ClientRoomService
             ->orderByDesc('id')
             ->get();
 
-        $reviews = Review::query()
+        $approvedReviewsQuery = Review::query()
             ->where('reviewable_type', 'room')
             ->where('reviewable_id', $room->id)
-            ->where('status', ReviewStatus::APPROVED)
+            ->where('status', ReviewStatus::APPROVED);
+
+        $reviews = (clone $approvedReviewsQuery)
             ->with([
                 'user',
                 'reply' => fn ($q) => $q->where('status', ReviewStatus::APPROVED),
             ])
             ->latest('id')
             ->get();
+
+        $ratingBreakdown = $this->reviewService->buildRatingBreakdown($approvedReviewsQuery);
+        $currentClient = $this->reviewService->resolveCurrentClient();
+        $myReview = $currentClient
+            ? Review::query()
+                ->where('user_id', $currentClient->id)
+                ->where('reviewable_type', 'room')
+                ->where('reviewable_id', $room->id)
+                ->first()
+            : null;
 
         $relatedRooms = $this->publicQuery()
             ->with(['components'])
@@ -174,6 +187,8 @@ class ClientRoomService
 
         $room->setAttribute('detail_packages', ClientPackageCardResource::collection($packages)->resolve());
         $room->setAttribute('room_reviews', $reviews);
+        $room->setAttribute('rating_breakdown', $ratingBreakdown);
+        $room->setAttribute('my_review', $this->reviewService->formatMyReview($myReview));
         $room->setAttribute('related_rooms', ClientRoomCatalogResource::collection($relatedRooms)->resolve());
 
         return (new ClientRoomDetailResource($room))->resolve();

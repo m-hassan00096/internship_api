@@ -57,7 +57,7 @@ class FavoriteController extends Controller
     private function resolveClient(Request $request): User
     {
         /** @var User $user */
-        $user = $request->user('web');
+        $user = $request->user();
 
         return $user;
     }

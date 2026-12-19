@@ -27,6 +27,12 @@ class ClientPackageCardResource extends JsonResource
         $isPromoted = $this->relationLoaded('promotions') && $this->promotions->isNotEmpty();
         $showroom = $this->showroom;
         $branch = ($showroom && $showroom->relationLoaded('mainBranch')) ? $showroom->mainBranch : null;
+        $piecesCount = (int) $rooms->sum(
+            static fn ($room): int => $room->relationLoaded('components')
+                ? (int) $room->components->sum('quantity')
+                : 0
+        );
+        $warranties = $rooms->pluck('warranty')->filter()->unique()->values()->all();
 
         return [
             'id' => $this->id,
@@ -35,6 +41,8 @@ class ClientPackageCardResource extends JsonResource
             'image' => MediaUrl::from($this->image_path),
             'isPromoted' => $isPromoted ? 1 : 0,
             'roomsCount' => (int) ($this->rooms_count ?? $rooms->count()),
+            'piecesCount' => $piecesCount,
+            'warranties' => $warranties,
             'price' => $packagePrice,
             'originalPrice' => $originalPrice,
             'savings' => $savings,

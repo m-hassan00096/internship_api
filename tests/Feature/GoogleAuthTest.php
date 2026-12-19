@@ -266,4 +266,40 @@ class GoogleAuthTest extends TestCase
             'user_active' => UserActive::ACTIVE->value,
         ]);
     }
+
+    public function test_client_web_google_token_login_authenticates_user_via_web_session(): void
+    {
+        Config::set('services.google.client_id', 'test-client-id');
+
+        Http::fake([
+            'https://oauth2.googleapis.com/tokeninfo*' => Http::response([
+                'sub' => 'google-web-token-1003',
+                'email' => 'web.token.client@example.com',
+                'email_verified' => 'true',
+                'picture' => 'https://lh3.googleusercontent.com/web-token-avatar.png',
+                'aud' => 'test-client-id',
+            ], 200),
+        ]);
+
+        $response = $this->withHeader('Accept-Language', 'ar')
+            ->postJson(route('client.auth.google'), [
+                'idToken' => 'valid-web-google-id-token',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'تم تسجيل الدخول بنجاح.')
+            ->assertJsonPath('data.user.email', 'web.token.client@example.com')
+            ->assertJsonPath('data.user.scope', 'client');
+
+        $this->assertAuthenticated('web');
+        $this->assertEquals('web.token.client@example.com', Auth::guard('web')->user()->email);
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'web.token.client@example.com',
+            'google_id' => 'google-web-token-1003',
+            'role' => UserScope::CLIENT->value,
+            'user_active' => UserActive::ACTIVE->value,
+        ]);
+    }
 }

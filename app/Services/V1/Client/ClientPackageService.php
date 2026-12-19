@@ -35,7 +35,7 @@ class ClientPackageService
                 'showroom.mainBranch',
                 'rooms' => fn ($q) => $q
                     ->where('status', RoomStatus::PUBLISHED)
-                    ->with(['category']),
+                    ->with(['category', 'components']),
                 'promotions' => fn ($q) => $q
                     ->where('status', PromotionStatus::ACTIVE)
                     ->where('starts_at', '<=', $now)
@@ -152,7 +152,7 @@ class ClientPackageService
         $query = (clone $baseQuery)->with([
             'rooms' => fn ($q) => $q
                 ->where('status', RoomStatus::PUBLISHED)
-                ->with(['category', 'primaryImage', 'images']),
+                ->with(['category', 'components', 'primaryImage', 'images']),
         ]);
 
         $this->applyBudgetFilter($query, $filters);
@@ -247,7 +247,7 @@ class ClientPackageService
                     ], 'rating'),
                 'rooms' => fn ($rq) => $rq
                     ->where('status', RoomStatus::PUBLISHED)
-                    ->with(['category', 'primaryImage', 'images', 'components.attributes']),
+                    ->with(['category', 'primaryImage', 'images', 'components', 'components.attributes']),
             ])
             ->find($packageId);
 
