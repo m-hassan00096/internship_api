@@ -40,6 +40,7 @@ class GoogleAuthTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', 'تم تسجيل الدخول بنجاح.')
+            ->assertJsonPath('data.user.name', 'New Client')
             ->assertJsonPath('data.user.email', 'new.client@example.com')
             ->assertJsonPath('data.user.avatar', 'https://lh3.googleusercontent.com/avatar-1001.png')
             ->assertJsonPath('data.user.role', UserScope::CLIENT->value);
@@ -47,6 +48,7 @@ class GoogleAuthTest extends TestCase
         $this->assertNotEmpty($response->json('data.token'));
 
         $this->assertDatabaseHas('users', [
+            'name' => 'New Client',
             'email' => 'new.client@example.com',
             'google_id' => 'google-sub-1001',
             'role' => UserScope::CLIENT->value,
@@ -240,6 +242,7 @@ class GoogleAuthTest extends TestCase
         $socialiteUser->shouldReceive('getId')->andReturn('google-web-1002');
         $socialiteUser->shouldReceive('getEmail')->andReturn('web.client@example.com');
         $socialiteUser->shouldReceive('getAvatar')->andReturn('https://lh3.googleusercontent.com/web-avatar.png');
+        $socialiteUser->shouldReceive('getName')->andReturn('Web Client');
 
         $provider = Mockery::mock(Provider::class);
         $provider->shouldReceive('stateless')->andReturnSelf();
@@ -276,6 +279,7 @@ class GoogleAuthTest extends TestCase
                 'sub' => 'google-web-token-1003',
                 'email' => 'web.token.client@example.com',
                 'email_verified' => 'true',
+                'name' => 'Google Web User',
                 'picture' => 'https://lh3.googleusercontent.com/web-token-avatar.png',
                 'aud' => 'test-client-id',
             ], 200),
@@ -289,6 +293,8 @@ class GoogleAuthTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', 'تم تسجيل الدخول بنجاح.')
+            ->assertJsonPath('data.user.name', 'Google Web User')
+            ->assertJsonPath('data.user.avatar', 'https://lh3.googleusercontent.com/web-token-avatar.png')
             ->assertJsonPath('data.user.email', 'web.token.client@example.com')
             ->assertJsonPath('data.user.scope', 'client');
 
@@ -296,8 +302,10 @@ class GoogleAuthTest extends TestCase
         $this->assertEquals('web.token.client@example.com', Auth::guard('web')->user()->email);
 
         $this->assertDatabaseHas('users', [
+            'name' => 'Google Web User',
             'email' => 'web.token.client@example.com',
             'google_id' => 'google-web-token-1003',
+            'avatar' => 'https://lh3.googleusercontent.com/web-token-avatar.png',
             'role' => UserScope::CLIENT->value,
             'user_active' => UserActive::ACTIVE->value,
         ]);

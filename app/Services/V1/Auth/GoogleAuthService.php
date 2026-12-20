@@ -105,7 +105,8 @@ class GoogleAuthService
     public function findOrCreateUser(
         string $googleId,
         string $email,
-        ?string $avatar = null
+        ?string $avatar = null,
+        ?string $name = null
     ): User {
         // 1. Match by Google ID
         $user = User::query()->where('google_id', $googleId)->first();
@@ -114,8 +115,19 @@ class GoogleAuthService
             $this->ensureClientRole($user);
             $this->ensureUserIsActive($user);
 
+            $dirty = false;
+
             if (! empty($avatar) && empty($user->avatar)) {
                 $user->avatar = $avatar;
+                $dirty = true;
+            }
+
+            if (! empty($name) && empty($user->name)) {
+                $user->name = $name;
+                $dirty = true;
+            }
+
+            if ($dirty) {
                 $user->save();
             }
 
@@ -135,6 +147,10 @@ class GoogleAuthService
                 $user->avatar = $avatar;
             }
 
+            if (! empty($name) && empty($user->name)) {
+                $user->name = $name;
+            }
+
             if ($user->email_verified_at === null) {
                 $user->email_verified_at = now();
             }
@@ -146,6 +162,7 @@ class GoogleAuthService
 
         // 3. Register new Client user
         return User::create([
+            'name' => $name,
             'email' => $email,
             'google_id' => $googleId,
             'avatar' => $avatar,
@@ -169,8 +186,9 @@ class GoogleAuthService
         $googleId = (string) $payload['sub'];
         $email = (string) $payload['email'];
         $avatar = isset($payload['picture']) ? (string) $payload['picture'] : null;
+        $name = isset($payload['name']) ? trim((string) $payload['name']) : null;
 
-        return $this->findOrCreateUser($googleId, $email, $avatar);
+        return $this->findOrCreateUser($googleId, $email, $avatar, $name !== '' ? $name : null);
     }
 
     /**
@@ -206,6 +224,7 @@ class GoogleAuthService
         return [
             'user' => [
                 // 'id' => $user->id,
+                'name' => $user->name,
                 'avatar' => $user->avatar,
                 // 'phone' => $user->phone,
                 'email' => $user->email,
@@ -235,7 +254,8 @@ class GoogleAuthService
             $user = $this->findOrCreateUser(
                 'google-mock-client-123456',
                 'client.test@baytfolio.sa',
-                'https://lh3.googleusercontent.com/a/default-user.png'
+                'https://lh3.googleusercontent.com/a/default-user.png',
+                'Mohamed Mahmoud'
             );
 
             Auth::guard('web')->login($user);
@@ -266,7 +286,8 @@ class GoogleAuthService
         $user = $this->findOrCreateUser(
             (string) $googleId,
             (string) $email,
-            $googleUser->getAvatar()
+            $googleUser->getAvatar(),
+            $googleUser->getName()
         );
 
         Auth::guard('web')->login($user);
