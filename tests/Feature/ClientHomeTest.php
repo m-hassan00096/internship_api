@@ -311,7 +311,7 @@ class ClientHomeTest extends TestCase
             ->assertJsonPath('data.pagination.total', 2)
             ->assertJsonPath('data.items.0.id', $promotedShowroom->id)
             ->assertJsonPath('data.items.0.isPromoted', 1)
-            ->assertJsonPath('data.items.0.logo', '/storage/showrooms/logos/norhan.png')
+            ->assertJsonPath('data.items.0.logo', url('/storage/showrooms/logos/norhan.png'))
             ->assertJsonPath('data.items.1.id', $showroom->id)
             ->assertJsonPath('data.items.1.isPromoted', 0);
     }

@@ -15,6 +15,16 @@ class MediaUrl
             return null;
         }
 
-        return str_starts_with($path, 'http') ? $path : Storage::url($path);
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        $relativePath = str_starts_with($path, '/storage/')
+            ? $path
+            : Storage::url(ltrim($path, '/'));
+
+        return str_starts_with($relativePath, 'http')
+            ? $relativePath
+            : url($relativePath);
     }
 }

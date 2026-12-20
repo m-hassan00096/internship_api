@@ -102,7 +102,7 @@ class ClientPackageTest extends TestCase
             ->assertJsonPath('data.items.0.id', $pkgDiningBed->id)
             ->assertJsonPath('data.items.0.savings', 25000)
             ->assertJsonPath('data.items.1.id', $pkgBedKids->id)
-            ->assertJsonPath('data.items.1.rooms.0.image', '/storage/rooms/bedroom.jpg');
+            ->assertJsonPath('data.items.1.rooms.0.image', url('/storage/rooms/bedroom.jpg'));
 
         // AND matching on categoryIds: only pkgBedKids contains BOTH bedrooms AND kids
         $this->getJson(route('client.packages.index', ['categoryIds' => [$bedrooms->id, $kids->id]]))
