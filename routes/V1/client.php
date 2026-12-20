@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Client\MyHomeController;
 use App\Http\Controllers\Api\V1\Client\PackageController;
 use App\Http\Controllers\Api\V1\Client\PageController;
 use App\Http\Controllers\Api\V1\Client\ProfileController;
+use App\Http\Controllers\Api\V1\Client\ReviewController;
 use App\Http\Controllers\Api\V1\Client\RoomController;
 use App\Http\Controllers\Api\V1\Client\SearchController;
 use App\Http\Controllers\Api\V1\Client\ShowroomController;
@@ -34,7 +35,7 @@ Route::prefix('client')->group(function (): void {
             ->name('show');
         Route::post('/{room}/reviews', [RoomController::class, 'storeReview'])
             ->whereNumber('room')
-            ->middleware(['auth:web', 'scope:client'])
+            ->middleware(['auth:web,sanctum', 'scope:client'])
             ->name('reviews.store');
     });
 
@@ -55,7 +56,7 @@ Route::prefix('client')->group(function (): void {
             Route::get('/', [ShowroomController::class, 'index'])->name('index');
             Route::get('/{showroom}', [ShowroomController::class, 'show'])->name('show');
             Route::post('/{showroom}/reviews', [ShowroomController::class, 'storeReview'])
-                ->middleware(['auth:web', 'scope:client'])
+                ->middleware(['auth:web,sanctum', 'scope:client'])
                 ->name('reviews.store');
         });
 
@@ -64,6 +65,7 @@ Route::prefix('client')->group(function (): void {
         Route::post('/verify-phone', [AuthRegisterController::class, 'verifyPhone'])->name('client.auth.verify-phone');
         Route::post('/resend-otp', [AuthRegisterController::class, 'resendOtp'])->name('client.auth.resend-otp');
         Route::post('/login', LoginController::class)->name('login');
+        Route::post('/google', [GoogleAuthClientController::class, 'loginWithToken'])->name('client.auth.google');
         Route::get('/google/redirect', [GoogleAuthClientController::class, 'redirect'])->name('client.auth.google.redirect');
         Route::get('/google/callback', [GoogleAuthClientController::class, 'callback'])->name('client.auth.google.callback');
 
@@ -88,7 +90,15 @@ Route::prefix('client')->group(function (): void {
             ->name('logout');
     });
 
-    Route::middleware(['auth:web', 'scope:client'])
+    Route::middleware(['auth:web,sanctum', 'scope:client'])
+        ->prefix('reviews')
+        ->name('client.reviews.')
+        ->group(function (): void {
+            Route::put('/{review}', [ReviewController::class, 'update'])->whereNumber('review')->name('update');
+            Route::delete('/{review}', [ReviewController::class, 'destroy'])->whereNumber('review')->name('destroy');
+        });
+
+    Route::middleware(['auth:web,sanctum', 'scope:client'])
         ->prefix('profile')
         ->name('client.profile.')
         ->group(function (): void {
@@ -99,7 +109,7 @@ Route::prefix('client')->group(function (): void {
             Route::delete('/destroy', [ProfileController::class, 'destroy'])->name('destroy');
         });
 
-    Route::middleware(['auth:web', 'scope:client'])
+    Route::middleware(['auth:web,sanctum', 'scope:client'])
         ->prefix('favorites')
         ->name('client.favorites.')
         ->group(function (): void {
@@ -108,7 +118,7 @@ Route::prefix('client')->group(function (): void {
             Route::delete('/{room}', [FavoriteController::class, 'destroy'])->whereNumber('room')->name('destroy');
         });
 
-    Route::middleware(['auth:web', 'scope:client'])
+    Route::middleware(['auth:web,sanctum', 'scope:client'])
         ->prefix('my-home')
         ->name('client.my-home.')
         ->group(function (): void {

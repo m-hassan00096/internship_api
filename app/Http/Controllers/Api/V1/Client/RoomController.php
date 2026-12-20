@@ -56,7 +56,7 @@ class RoomController extends Controller
     public function storeReview(StoreRoomReviewRequest $request, int $room): JsonResponse
     {
         /** @var User $client */
-        $client = $request->user('web');
+        $client = $request->user();
 
         return ApiResponse::success(
             $this->roomService->storeReview($client, $room, $request->validated()),

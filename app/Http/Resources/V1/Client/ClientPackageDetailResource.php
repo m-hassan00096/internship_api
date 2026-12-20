@@ -37,6 +37,11 @@ class ClientPackageDetailResource extends JsonResource
         $allComponents = $rooms->flatMap(
             static fn ($room) => $room->relationLoaded('components') ? $room->components : collect()
         );
+        $piecesCount = (int) $rooms->sum(
+            static fn ($room): int => $room->relationLoaded('components')
+                ? (int) $room->components->sum('quantity')
+                : 0
+        );
 
         return [
             'id' => (int) $this->id,
@@ -46,6 +51,7 @@ class ClientPackageDetailResource extends JsonResource
             'image' => MediaUrl::from($this->image_path),
             'isPromoted' => $isPromoted ? 1 : 0,
             'roomsCount' => $rooms->count(),
+            'piecesCount' => $piecesCount,
             'price' => $packagePrice,
             'originalPrice' => $originalPrice,
             'savings' => $savings,
@@ -98,6 +104,7 @@ class ClientPackageDetailResource extends JsonResource
                     ],
                     'preparationDays' => $room->preparation_days,
                     'warranty' => $room->warranty,
+                    'piecesCount' => (int) $roomComponents->sum('quantity'),
                     'category' => $room->category ? [
                         'id' => (int) $room->category->id,
                         'name' => $room->category->localizedName(),

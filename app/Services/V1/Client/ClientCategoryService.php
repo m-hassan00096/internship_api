@@ -21,10 +21,22 @@ class ClientCategoryService
      *
      * @return array{totalRoomsCount: int, categories: array<int, array<string, mixed>>}
      */
-    public function getTaxonomyIndex(): array
+    public function getTaxonomyIndex(?string $search = null): array
     {
-        $categories = Category::active()
-            ->withPublishedRoomsCount()
+        $normalizedSearch = $search !== null ? trim($search) : null;
+
+        $categoriesQuery = Category::active()
+            ->withPublishedRoomsCount();
+
+        if ($normalizedSearch !== null && $normalizedSearch !== '') {
+            $categoriesQuery->where(function (Builder $query) use ($normalizedSearch): void {
+                $query->where('name->ar', 'like', "%{$normalizedSearch}%")
+                    ->orWhere('name->en', 'like', "%{$normalizedSearch}%")
+                    ->orWhere('slug', 'like', "%{$normalizedSearch}%");
+            });
+        }
+
+        $categories = $categoriesQuery
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();

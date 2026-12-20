@@ -10,7 +10,7 @@ class UpdateClientProfileRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user('web')?->role === UserScope::CLIENT;
+        return $this->user()?->role === UserScope::CLIENT;
     }
 
     /**
@@ -18,7 +18,7 @@ class UpdateClientProfileRequest extends FormRequest
      */
     public function rules(): array
     {
-        $userId = $this->user('web')?->id;
+        $userId = $this->user()?->id;
 
         return [
             'name' => ['required', 'string', 'max:255'],

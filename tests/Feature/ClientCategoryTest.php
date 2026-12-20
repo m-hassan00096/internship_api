@@ -121,5 +121,16 @@ class ClientCategoryTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.categories.0.name', 'Master Suites & Ensembles')
             ->assertJsonPath('data.categories.0.tags.0.name', 'Tag 4');
+
+        // Search filters categories by Arabic, English, or slug
+        $this->getJson(route('client.categories.index', ['search' => 'نوم']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.categories')
+            ->assertJsonPath('data.categories.0.id', $bedrooms->id);
+
+        $this->getJson(route('client.categories.index', ['search' => 'Dining']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.categories')
+            ->assertJsonPath('data.categories.0.id', $dining->id);
     }
 }

@@ -21,10 +21,13 @@ return [
     ],
     'messages' => [
         'review_submitted' => 'Your room review has been submitted and is pending moderation.',
+        'review_updated' => 'Your review has been updated and is pending moderation.',
+        'review_deleted' => 'Your review has been deleted successfully.',
     ],
     'errors' => [
         'invalid_action' => 'Unable to complete the requested room action.',
         'not_found' => 'The requested room was not found or is currently unavailable.',
         'already_reviewed' => 'You have already submitted a review for this room.',
+        'review_not_found' => 'The requested review was not found.',
     ],
 ];

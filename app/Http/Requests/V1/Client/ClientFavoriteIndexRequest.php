@@ -9,7 +9,7 @@ class ClientFavoriteIndexRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user('web')?->role === UserScope::CLIENT;
+        return $this->user()?->role === UserScope::CLIENT;
     }
 
     protected function prepareForValidation(): void

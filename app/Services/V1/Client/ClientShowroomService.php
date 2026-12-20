@@ -32,7 +32,8 @@ class ClientShowroomService
 
     public function __construct(
         private ClientRoomService $roomService,
-        private ClientPackageService $packageService
+        private ClientPackageService $packageService,
+        private ClientReviewService $reviewService
     ) {}
 
     public function publicQuery(): Builder
@@ -261,7 +262,7 @@ class ClientShowroomService
             ->with([
                 'rooms' => fn ($rq) => $rq
                     ->where('status', RoomStatus::PUBLISHED)
-                    ->with(['category', 'primaryImage', 'images']),
+                    ->with(['category', 'components', 'primaryImage', 'images']),
             ])
             ->orderByDesc('is_promoted_order')
             ->orderByDesc('published_at')
@@ -305,8 +306,10 @@ class ClientShowroomService
             ->limit(3)
             ->get();
 
-        $reviews = Review::approved()
-            ->where('showrooms_id', $showroom->id)
+        $approvedReviewsQuery = Review::approved()
+            ->where('showrooms_id', $showroom->id);
+
+        $reviews = (clone $approvedReviewsQuery)
             ->with([
                 'user',
                 'reply' => fn ($q) => $q->where('status', ReviewStatus::APPROVED),
@@ -314,6 +317,16 @@ class ClientShowroomService
             ->orderByDesc('id')
             ->limit(6)
             ->get();
+
+        $ratingBreakdown = $this->reviewService->buildRatingBreakdown($approvedReviewsQuery);
+        $currentClient = $this->reviewService->resolveCurrentClient();
+        $myReview = $currentClient
+            ? Review::query()
+                ->where('user_id', $currentClient->id)
+                ->where('reviewable_type', 'showroom')
+                ->where('reviewable_id', $showroom->id)
+                ->first()
+            : null;
 
         $showroom->setAttribute('portfolio_tags', $tags->map(static fn (Tag $tag): array => [
             'id' => (int) $tag->id,
@@ -324,6 +337,8 @@ class ClientShowroomService
         $showroom->setAttribute('portfolio_rooms', ClientRoomCardResource::collection($rooms)->resolve());
         $showroom->setAttribute('portfolio_collections', ClientCollectionResource::collection($collections)->resolve());
         $showroom->setAttribute('portfolio_reviews', $reviews);
+        $showroom->setAttribute('rating_breakdown', $ratingBreakdown);
+        $showroom->setAttribute('my_review', $this->reviewService->formatMyReview($myReview));
 
         return (new ClientShowroomDetailResource($showroom))->resolve();
     }
