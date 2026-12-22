@@ -324,22 +324,33 @@ class ClientRoomService
     }
 
     /**
-     * Compare 2 to 4 published rooms side by side.
-     *
-     * @param  array<int, int>  $roomIds
-     * @return array<int, array<string, mixed>>
+     * Base query with eager loads needed for side-by-side room comparisons.
      */
-    public function compareRooms(array $roomIds): array
+    public function comparisonBaseQuery(): Builder
     {
-        $ids = array_values(array_map('intval', $roomIds));
-
-        $rooms = $this->publicQuery()
+        return $this->publicQuery()
             ->with([
                 'components.attributes',
                 'tags' => fn ($q) => $q->where('is_active', true),
                 'packages' => fn ($q) => $q->where('status', PackageStatus::PUBLISHED),
                 'showroom.branches' => fn ($q) => $q->where('is_active', true),
-            ])
+            ]);
+    }
+
+    /**
+     * Load 1 to 4 published rooms of the same category in requested ID order.
+     *
+     * @param  array<int, int>  $roomIds
+     * @return Collection<int, Room>
+     *
+     * @throws NotFoundHttpException
+     * @throws ClientRoomException
+     */
+    public function loadComparisonRooms(array $roomIds): Collection
+    {
+        $ids = array_values(array_map('intval', $roomIds));
+
+        $rooms = $this->comparisonBaseQuery()
             ->whereIn('id', $ids)
             ->get()
             ->keyBy('id');
@@ -348,14 +359,48 @@ class ClientRoomService
             throw new NotFoundHttpException(__('client/home.errors.rooms_not_available'));
         }
 
-        $ordered = collect($ids)->map(static fn (int $id): Room => $rooms->get($id));
-        $lowestPrice = $ordered->min(static fn (Room $room): float => $room->finalPrice());
+        if ($rooms->pluck('category_id')->unique()->count() > 1) {
+            throw new ClientRoomException(
+                __('client/home.errors.different_categories'),
+                HttpStatusCode::VALIDATION_ERROR
+            );
+        }
 
-        $ordered->each(static function (Room $room) use ($lowestPrice): void {
-            $room->setAttribute('is_lowest_price', $room->finalPrice() === $lowestPrice ? 1 : 0);
-        });
+        return collect($ids)->map(static fn (int $id): Room => $rooms->get($id))->values();
+    }
+
+    /**
+     * Transform ordered comparison rooms into resource payloads with lowest-price flag.
+     *
+     * @param  Collection<int, Room>  $ordered
+     * @return array<int, array<string, mixed>>
+     */
+    public function buildComparisonItems(Collection $ordered): array
+    {
+        if ($ordered->count() >= 2) {
+            $lowestPrice = $ordered->min(static fn (Room $room): float => $room->finalPrice());
+
+            $ordered->each(static function (Room $room) use ($lowestPrice): void {
+                $room->setAttribute('is_lowest_price', $room->finalPrice() === $lowestPrice ? 1 : 0);
+            });
+        } else {
+            $ordered->each(static function (Room $room): void {
+                $room->setAttribute('is_lowest_price', 0);
+            });
+        }
 
         return ClientComparisonRoomResource::collection($ordered)->resolve();
+    }
+
+    /**
+     * Compare 2 to 4 published rooms of the same category side by side.
+     *
+     * @param  array<int, int>  $roomIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function compareRooms(array $roomIds): array
+    {
+        return $this->buildComparisonItems($this->loadComparisonRooms($roomIds));
     }
 
     /**

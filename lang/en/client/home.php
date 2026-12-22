@@ -22,5 +22,6 @@ return [
     ],
     'errors' => [
         'rooms_not_available' => 'One or more selected rooms are currently unavailable for comparison.',
+        'different_categories' => 'All selected rooms for comparison must belong to the same category.',
     ],
 ];

@@ -496,9 +496,10 @@ class ClientRoomTest extends TestCase
 
     public function test_existing_room_compare_route_remains_accessible_under_rooms_prefix(): void
     {
+        $category = Category::factory()->create(['is_active' => true]);
         $showroom = Showroom::factory()->create();
-        $r1 = Room::factory()->published()->create(['showrooms_id' => $showroom->id, 'price' => 50000]);
-        $r2 = Room::factory()->published()->create(['showrooms_id' => $showroom->id, 'price' => 60000]);
+        $r1 = Room::factory()->published()->create(['showrooms_id' => $showroom->id, 'category_id' => $category->id, 'price' => 50000]);
+        $r2 = Room::factory()->published()->create(['showrooms_id' => $showroom->id, 'category_id' => $category->id, 'price' => 60000]);
 
         $this->getJson(route('client.rooms.compare', ['roomIds' => [$r1->id, $r2->id]]))
             ->assertOk()

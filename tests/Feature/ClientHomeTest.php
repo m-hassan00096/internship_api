@@ -330,6 +330,8 @@ class ClientHomeTest extends TestCase
 
         $showroomB = Showroom::factory()->create(['whatsapp' => '+201000000002']);
 
+        $category = Category::factory()->create(['is_active' => true]);
+
         $tag = Tag::factory()->create([
             'name' => ['ar' => 'مودرن', 'en' => 'Modern'],
             'slug' => 'modern-compare',
@@ -338,6 +340,7 @@ class ClientHomeTest extends TestCase
 
         $roomA = Room::factory()->published()->create([
             'showrooms_id' => $showroomA->id,
+            'category_id' => $category->id,
             'name' => 'Room A',
             'description' => 'غرفة نوم مودرن',
             'price' => 60000,
@@ -351,8 +354,13 @@ class ClientHomeTest extends TestCase
         $pkg = Package::factory()->published()->create(['showrooms_id' => $showroomA->id, 'name' => 'باقة التوفير', 'price' => 120000]);
         $pkg->rooms()->attach($roomA->id, ['sort_order' => 1]);
 
-        $roomB = Room::factory()->published()->create(['showrooms_id' => $showroomB->id, 'name' => 'Room B', 'price' => 60000]);
-        $draftRoom = Room::factory()->create(['showrooms_id' => $showroomA->id, 'name' => 'Draft Room']);
+        $roomB = Room::factory()->published()->create([
+            'showrooms_id' => $showroomB->id,
+            'category_id' => $category->id,
+            'name' => 'Room B',
+            'price' => 60000,
+        ]);
+        $draftRoom = Room::factory()->create(['showrooms_id' => $showroomA->id, 'category_id' => $category->id, 'name' => 'Draft Room']);
 
         $this->withHeader('Accept-Language', 'ar')
             ->getJson(route('client.rooms.compare', ['roomIds' => [$roomB->id, $roomA->id]]))
