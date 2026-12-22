@@ -9,13 +9,15 @@ use App\Http\Requests\V1\Client\ClientRoomIndexRequest;
 use App\Http\Requests\V1\Client\CompareRoomsRequest;
 use App\Http\Requests\V1\Client\StoreRoomReviewRequest;
 use App\Models\User;
+use App\Services\V1\Client\ClientComparisonService;
 use App\Services\V1\Client\ClientRoomService;
 use Illuminate\Http\JsonResponse;
 
 class RoomController extends Controller
 {
     public function __construct(
-        private ClientRoomService $roomService
+        private ClientRoomService $roomService,
+        private ClientComparisonService $comparisonService
     ) {}
 
     /**
@@ -29,14 +31,22 @@ class RoomController extends Controller
     }
 
     /**
-     * Side-by-side comparison for selected rooms.
+     * Side-by-side comparison for selected rooms, or saved comparison rooms for authenticated clients.
      */
     public function compare(CompareRoomsRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
+        if (! empty($validated['roomIds'])) {
+            return ApiResponse::success(
+                $this->roomService->compareRooms($validated['roomIds'])
+            );
+        }
+
+        $client = $request->authenticatedClient();
+
         return ApiResponse::success(
-            $this->roomService->compareRooms($validated['roomIds'])
+            $client !== null ? $this->comparisonService->getSavedComparisonItems($client) : []
         );
     }
 

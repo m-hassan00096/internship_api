@@ -202,6 +202,15 @@ class User extends Authenticatable
     }
 
     /**
+     * الغرف المحفوظة في قائمة المقارنة لهذا المستخدم
+     */
+    public function comparisonRooms(): BelongsToMany
+    {
+        return $this->belongsToMany(Room::class, 'comparisons', 'user_id', 'room_id')
+            ->withTimestamps();
+    }
+
+    /**
      * خطة المنزل التقديرية لهذا العميل (My Home)
      */
     public function homePlan(): HasOne
