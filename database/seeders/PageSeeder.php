@@ -88,7 +88,7 @@ class PageSeeder extends Seeder
                         ],
                     ],
                 ],
-                'status' => PageStatus::INACTIVE,
+                'status' => PageStatus::ACTIVE,
             ]
         );
 
