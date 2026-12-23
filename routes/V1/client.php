@@ -4,6 +4,7 @@
 use App\Enums\UserScope;
 use App\Http\Controllers\Api\V1\Client\AuthRegisterController;
 use App\Http\Controllers\Api\V1\Client\CategoryController;
+use App\Http\Controllers\Api\V1\Client\ComparisonController;
 use App\Http\Controllers\Api\V1\Client\ContactInfoController;
 use App\Http\Controllers\Api\V1\Client\FaqController;
 use App\Http\Controllers\Api\V1\Client\FavoriteController;
@@ -116,6 +117,16 @@ Route::prefix('client')->group(function (): void {
             Route::get('/', [FavoriteController::class, 'index'])->name('index');
             Route::post('/{room}', [FavoriteController::class, 'store'])->whereNumber('room')->name('store');
             Route::delete('/{room}', [FavoriteController::class, 'destroy'])->whereNumber('room')->name('destroy');
+        });
+
+    Route::middleware(['auth:web,sanctum', 'scope:client'])
+        ->prefix('comparisons')
+        ->name('client.comparisons.')
+        ->group(function (): void {
+            Route::put('/', [ComparisonController::class, 'sync'])->name('sync');
+            Route::delete('/', [ComparisonController::class, 'clear'])->name('clear');
+            Route::post('/{room}', [ComparisonController::class, 'store'])->whereNumber('room')->name('store');
+            Route::delete('/{room}', [ComparisonController::class, 'destroy'])->whereNumber('room')->name('destroy');
         });
 
     Route::middleware(['auth:web,sanctum', 'scope:client'])

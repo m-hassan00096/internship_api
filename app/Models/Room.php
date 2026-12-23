@@ -108,6 +108,12 @@ class Room extends Model
             ->withTimestamps();
     }
 
+    public function comparedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'comparisons', 'room_id', 'user_id')
+            ->withTimestamps();
+    }
+
     #[Scope]
     protected function published(Builder $query): Builder
     {
