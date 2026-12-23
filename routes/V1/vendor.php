@@ -4,6 +4,7 @@ use App\Enums\UserScope;
 use App\Http\Controllers\Api\V1\ResetPassword\PasswordResetController;
 use App\Http\Controllers\Api\V1\Vendor\BusinessTypeController;
 use App\Http\Controllers\Api\V1\Vendor\CategoryController;
+use App\Http\Controllers\Api\V1\Vendor\DashboardController;
 use App\Http\Controllers\Api\V1\Vendor\LoginController;
 use App\Http\Controllers\Api\V1\Vendor\LogoutController;
 use App\Http\Controllers\Api\V1\Vendor\PackageController;
@@ -61,11 +62,15 @@ Route::prefix('vendor')->group(function (): void {
     });
 
     Route::middleware(['auth:web', 'scope:vendor'])
+        ->get('/dashboard', DashboardController::class)
+        ->name('vendor.dashboard');
+
+    Route::middleware(['auth:web', 'scope:vendor'])
         ->prefix('showroom')
         ->name('vendor.showroom.')
         ->group(function (): void {
             Route::get('/', [ShowroomController::class, 'show'])->name('show');
-            Route::put('/update', [ShowroomController::class, 'update'])->name('update');
+            Route::match(['put', 'post'], '/update', [ShowroomController::class, 'update'])->name('update');
             Route::get('/contract', [ShowroomController::class, 'contract'])->name('contract');
             Route::get('/verification', [ShowroomController::class, 'verification'])->name('verification');
             Route::post('/verification', [ShowroomController::class, 'applyVerification'])->name('verification.apply');
@@ -93,7 +98,7 @@ Route::prefix('vendor')->group(function (): void {
             // Components & Attributes
             Route::prefix('{room}/components')->name('components.')->group(function (): void {
                 Route::post('/', [RoomController::class, 'storeComponent'])->name('store');
-                Route::put('/{component}', [RoomController::class, 'updateComponent'])->name('update');
+                Route::match(['put', 'post'], '/{component}', [RoomController::class, 'updateComponent'])->name('update');
                 Route::delete('/{component}', [RoomController::class, 'destroyComponent'])->name('destroy');
             });
         });
@@ -117,6 +122,7 @@ Route::prefix('vendor')->group(function (): void {
                 ->group(function (): void {
                     Route::get('/', [ReviewController::class, 'index'])->name('index');
                     Route::get('/stats', [ReviewController::class, 'stats'])->name('stats');
+                    Route::get('/export', [ReviewController::class, 'export'])->name('export');
                     Route::get('/{review}', [ReviewController::class, 'show'])->whereNumber('review')->name('show');
                     Route::post('/{review}/reply', [ReviewController::class, 'storeReply'])->whereNumber('review')->name('reply.store');
                     Route::put('/{review}/reply', [ReviewController::class, 'updateReply'])->whereNumber('review')->name('reply.update');
@@ -129,7 +135,7 @@ Route::prefix('vendor')->group(function (): void {
                     Route::get('/', [PackageController::class, 'index'])->name('index');
                     Route::post('/', [PackageController::class, 'store'])->name('store');
                     Route::get('/{package}', [PackageController::class, 'show'])->whereNumber('package')->name('show');
-                    Route::put('/{package}', [PackageController::class, 'update'])->whereNumber('package')->name('update');
+                    Route::match(['put', 'post'], '/{package}', [PackageController::class, 'update'])->whereNumber('package')->name('update');
                     Route::delete('/{package}', [PackageController::class, 'destroy'])->whereNumber('package')->name('destroy');
                     Route::patch('/{package}/status', [PackageController::class, 'changeStatus'])->whereNumber('package')->name('change-status');
                 });
@@ -139,7 +145,7 @@ Route::prefix('vendor')->group(function (): void {
                 ->group(function (): void {
                     Route::get('/', [VendorTeamController::class, 'index'])->name('index');
                     Route::post('/', [VendorTeamController::class, 'store'])->name('store');
-                    Route::put('/{member}', [VendorTeamController::class, 'update'])->whereNumber('member')->name('update');
+                    Route::match(['put', 'post'], '/{member}', [VendorTeamController::class, 'update'])->whereNumber('member')->name('update');
                     Route::delete('/{member}', [VendorTeamController::class, 'destroy'])->whereNumber('member')->name('destroy');
                 });
 

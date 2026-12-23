@@ -10,6 +10,8 @@ use App\Models\Room;
 use App\Models\Showroom;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 class ReviewService
@@ -24,6 +26,27 @@ class ReviewService
      * @param  array<string, mixed>  $filters
      */
     public function listReviews(User $user, array $filters = []): LengthAwarePaginator
+    {
+        $perPage = (int) ($filters['perPage'] ?? 5);
+
+        return $this->buildFilteredQuery($user, $filters)->paginate($perPage);
+    }
+
+    /**
+     * جلب كل تقييمات المعرض المطابقة للفلاتر للتصدير
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, Review>
+     */
+    public function exportReviews(User $user, array $filters = []): Collection
+    {
+        return $this->buildFilteredQuery($user, $filters)->get();
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function buildFilteredQuery(User $user, array $filters = []): HasMany
     {
         $showroom = $this->showroomService->getShowroom($user);
 
@@ -66,9 +89,7 @@ class ReviewService
             });
         }
 
-        $perPage = (int) ($filters['perPage'] ?? 5);
-
-        return $query->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage);
+        return $query->orderByDesc('created_at')->orderByDesc('id');
     }
 
     /**

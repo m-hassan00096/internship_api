@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Api\V1\Vendor;
 
 use App\Enums\HttpStatusCode;
 use App\Helpers\ApiResponse;
+use App\Helpers\CsvResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Vendor\ListVendorReviewsRequest;
 use App\Http\Requests\V1\Vendor\StoreReviewReplyRequest;
 use App\Http\Requests\V1\Vendor\UpdateReviewReplyRequest;
 use App\Http\Resources\V1\Vendor\ReviewReplyResource;
 use App\Http\Resources\V1\Vendor\ReviewResource;
+use App\Models\Review;
 use App\Services\V1\Vendor\ReviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReviewController extends Controller
 {
@@ -39,6 +42,42 @@ class ReviewController extends Controller
                 'total' => $reviews->total(),
             ],
         ]);
+    }
+
+    /**
+     * تصدير تقييمات المعرض كملف CSV
+     */
+    public function export(ListVendorReviewsRequest $request): StreamedResponse
+    {
+        $reviews = $this->service->exportReviews($request->user(), $request->validated());
+
+        $headers = [
+            'ID',
+            'Customer',
+            'Target Type',
+            'Target Name',
+            'Rating',
+            'Comment',
+            'Status',
+            'Reply',
+            'Replied At',
+            'Created At',
+        ];
+
+        $rows = $reviews->map(static fn (Review $review): array => [
+            $review->id,
+            $review->user?->name ?? $review->user?->phone ?? '',
+            $review->reviewable_type,
+            $review->reviewable?->name ?? '',
+            $review->rating,
+            $review->comment,
+            $review->status?->name ?? (string) $review->status,
+            $review->reply?->reply ?? '',
+            $review->reply?->created_at?->toDateTimeString() ?? '',
+            $review->created_at?->toDateTimeString() ?? '',
+        ]);
+
+        return CsvResponse::download('vendor-reviews-'.now()->format('Y-m-d').'.csv', $headers, $rows);
     }
 
     /**
