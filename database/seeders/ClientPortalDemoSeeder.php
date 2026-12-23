@@ -39,6 +39,7 @@ class ClientPortalDemoSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call(DemoMediaSeeder::class);
         $this->seedCategoryImages();
         [$trackShowroom, $norhanShowroom, $vendorOwner] = $this->seedDemoShowrooms();
         $rooms = $this->seedDemoRooms($trackShowroom, $norhanShowroom);
