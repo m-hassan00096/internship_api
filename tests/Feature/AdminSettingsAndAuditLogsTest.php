@@ -136,6 +136,14 @@ class AdminSettingsAndAuditLogsTest extends TestCase
                 'name' => '=Test Staff Audit',
                 'email' => 'audit.staff@baytfolio.com',
                 'password' => 'SecretPass123!',
+                'passwordConfirmation' => 'SecretPass123!',
+                'metadata' => [
+                    'apiKey' => 'test-secret',
+                    'nested' => [
+                        'access_token' => 'test-token',
+                        'label' => 'Retained',
+                    ],
+                ],
                 'phone' => '01099988877',
                 'role' => 'Moderator',
                 'userActive' => 1,
@@ -154,6 +162,8 @@ class AdminSettingsAndAuditLogsTest extends TestCase
         $this->assertSame('admin.staff.store', $staffLog->action);
         $this->assertTrue($staffLog->is_sensitive);
         $this->assertArrayNotHasKey('password', $staffLog->new_values ?? []);
+        $this->assertArrayNotHasKey('passwordConfirmation', $staffLog->new_values ?? []);
+        $this->assertSame(['nested' => ['label' => 'Retained']], $staffLog->new_values['metadata']);
 
         // List with KPIs, filters, and logCode search (#LOG-...)
         $this->actingAs($this->superAdmin, 'web')
