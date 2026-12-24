@@ -44,6 +44,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             ClientPortalDemoSeeder::class,
+            AdminSettingsAndAuditLogsSeeder::class,
         ]);
     }
 }

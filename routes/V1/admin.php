@@ -2,6 +2,7 @@
 
 use App\Enums\UserScope;
 use App\Http\Controllers\Api\V1\Admin\AdminRolePermissionController;
+use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController;
 use App\Http\Controllers\Api\V1\Admin\ContactInfoController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\V1\Admin\LogoutController;
 use App\Http\Controllers\Api\V1\Admin\PageController;
 use App\Http\Controllers\Api\V1\Admin\PromotionController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController;
+use App\Http\Controllers\Api\V1\Admin\SettingController;
 use App\Http\Controllers\Api\V1\Admin\ShowroomContractController;
 use App\Http\Controllers\Api\V1\Admin\ShowroomController;
 use App\Http\Controllers\Api\V1\Admin\ShowroomPackageController;
@@ -21,6 +23,7 @@ use App\Http\Controllers\Api\V1\Admin\TagController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\Admin\VendorRegistrationController;
 use App\Http\Controllers\Api\V1\ResetPassword\PasswordResetController;
+use App\Http\Middleware\RecordAdminAuditLog;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->group(function (): void {
@@ -49,7 +52,8 @@ Route::prefix('admin')->group(function (): void {
             ->name('logout');
     });
 
-    Route::get('/dashboard', [DashboardController::class, 'index'])
+    Route::middleware([RecordAdminAuditLog::class])->group(function (): void {
+        Route::get('/dashboard', [DashboardController::class, 'index'])
         ->middleware(['auth:web', 'scope:admin'])
         ->name('admin.dashboard');
 
@@ -208,13 +212,31 @@ Route::prefix('admin')->group(function (): void {
             Route::put('/update', [ContactInfoController::class, 'update'])->name('update');
         });
 
-    Route::prefix('cms/pages')
-        ->middleware(['auth:web', 'scope:admin'])
-        ->name('admin.cms.pages.')
-        ->group(function (): void {
-            Route::get('/', [PageController::class, 'index'])->name('index');
-            Route::get('/{slug}', [PageController::class, 'show'])->name('show');
-            Route::put('/update/{slug}', [PageController::class, 'update'])->name('update');
-            Route::patch('/status/{slug}', [PageController::class, 'updateStatus'])->name('update-status');
-        });
+        Route::prefix('cms/pages')
+            ->middleware(['auth:web', 'scope:admin'])
+            ->name('admin.cms.pages.')
+            ->group(function (): void {
+                Route::get('/', [PageController::class, 'index'])->name('index');
+                Route::get('/{slug}', [PageController::class, 'show'])->name('show');
+                Route::put('/update/{slug}', [PageController::class, 'update'])->name('update');
+                Route::patch('/status/{slug}', [PageController::class, 'updateStatus'])->name('update-status');
+            });
+
+        Route::prefix('settings')
+            ->middleware(['auth:web', 'scope:admin'])
+            ->name('admin.settings.')
+            ->group(function (): void {
+                Route::get('/', [SettingController::class, 'show'])->name('show');
+                Route::put('/update', [SettingController::class, 'update'])->name('update');
+            });
+
+        Route::prefix('audit-logs')
+            ->middleware(['auth:web', 'scope:admin'])
+            ->name('admin.audit-logs.')
+            ->group(function (): void {
+                Route::get('/', [AuditLogController::class, 'index'])->name('index');
+                Route::get('/export', [AuditLogController::class, 'export'])->name('export');
+                Route::get('/{id}', [AuditLogController::class, 'show'])->whereNumber('id')->name('show');
+            });
+    });
 });
