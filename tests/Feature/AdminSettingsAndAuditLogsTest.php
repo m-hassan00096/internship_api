@@ -196,4 +196,15 @@ class AdminSettingsAndAuditLogsTest extends TestCase
         $this->assertStringContainsString('admin.staff.store', $csv);
         $this->assertStringNotContainsString('admin.cms.contact-info.update', $csv);
     }
+
+    public function test_admin_settings_and_audit_logs_seeder_is_idempotent(): void
+    {
+        $this->seed(\Database\Seeders\AdminSettingsAndAuditLogsSeeder::class);
+        $firstCount = AuditLog::count();
+
+        $this->assertGreaterThanOrEqual(6, $firstCount);
+
+        $this->seed(\Database\Seeders\AdminSettingsAndAuditLogsSeeder::class);
+        $this->assertSame($firstCount, AuditLog::count());
+    }
 }
