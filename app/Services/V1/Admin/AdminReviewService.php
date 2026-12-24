@@ -9,6 +9,7 @@ use App\Models\Room;
 use App\Models\Showroom;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class AdminReviewService
 {
@@ -26,6 +27,43 @@ class AdminReviewService
         $rejectedReviews = Review::where('status', ReviewStatus::REJECTED)->count();
 
         // 2. Build filtered query
+        $query = $this->buildFilteredQuery($filters);
+
+        $perPage = (int) ($filters['perPage'] ?? 10);
+        $paginator = $query->paginate($perPage);
+
+        return [
+            'kpis' => [
+                'total' => $totalReviews,
+                'pending' => $pendingReviews,
+                'rejected' => $rejectedReviews,
+            ],
+            'items' => AdminReviewListResource::collection($paginator->items()),
+            'pagination' => [
+                'currentPage' => $paginator->currentPage(),
+                'lastPage' => $paginator->lastPage(),
+                'perPage' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
+        ];
+    }
+
+    /**
+     * Export filtered reviews for reporting.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, Review>
+     */
+    public function exportReviews(array $filters = []): Collection
+    {
+        return $this->buildFilteredQuery($filters)->get();
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function buildFilteredQuery(array $filters = []): Builder
+    {
         $query = Review::query()->with([
             'user',
             'showroom',
@@ -93,23 +131,7 @@ class AdminReviewService
             default => $query->orderByDesc('created_at')->orderByDesc('id'),
         };
 
-        $perPage = (int) ($filters['perPage'] ?? 10);
-        $paginator = $query->paginate($perPage);
-
-        return [
-            'kpis' => [
-                'total' => $totalReviews,
-                'pending' => $pendingReviews,
-                'rejected' => $rejectedReviews,
-            ],
-            'items' => AdminReviewListResource::collection($paginator->items()),
-            'pagination' => [
-                'currentPage' => $paginator->currentPage(),
-                'lastPage' => $paginator->lastPage(),
-                'perPage' => $paginator->perPage(),
-                'total' => $paginator->total(),
-            ],
-        ];
+        return $query;
     }
 
     /**

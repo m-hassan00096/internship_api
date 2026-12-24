@@ -21,6 +21,8 @@ class ShowroomSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call(DemoMediaSeeder::class);
+
         $businessType = BusinessType::first();
 
         // Get all vendor owners (excluding staff who have manager_id)

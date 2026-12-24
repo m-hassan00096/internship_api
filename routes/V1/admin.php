@@ -151,7 +151,7 @@ Route::prefix('admin')->group(function (): void {
             Route::get('/', [CategoryController::class, 'index'])->name('index');
             Route::post('store', [CategoryController::class, 'store'])->name('store');
             Route::get('/{id}', [CategoryController::class, 'show'])->whereNumber('id')->name('show');
-            Route::put('update/{id}', [CategoryController::class, 'update'])->whereNumber('id')->name('update');
+            Route::match(['put', 'post'], 'update/{id}', [CategoryController::class, 'update'])->whereNumber('id')->name('update');
             Route::patch('/status/{id}', [CategoryController::class, 'toggleStatus'])->whereNumber('id')->name('toggle-status');
         });
 
@@ -171,6 +171,7 @@ Route::prefix('admin')->group(function (): void {
         ->name('admin.reviews.')
         ->group(function (): void {
             Route::get('/', [ReviewController::class, 'index'])->name('index');
+            Route::get('/export', [ReviewController::class, 'export'])->name('export');
             Route::get('/{id}', [ReviewController::class, 'show'])->whereNumber('id')->name('show');
             Route::patch('/{id}/status', [ReviewController::class, 'updateStatus'])->whereNumber('id')->name('update-status');
         });
