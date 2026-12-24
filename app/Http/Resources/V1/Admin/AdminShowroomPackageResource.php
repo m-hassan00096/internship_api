@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1\Admin;
 
 use App\Enums\PackageStatus;
+use App\Helpers\MediaUrl;
 use App\Models\Package;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -51,7 +52,7 @@ class AdminShowroomPackageResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'sku' => $this->sku,
-            'image' => $this->image_path,
+            'image' => MediaUrl::from($this->image_path),
             'content' => [
                 'spacesCount' => $roomsCount,
                 'itemsCount' => $itemsCount,

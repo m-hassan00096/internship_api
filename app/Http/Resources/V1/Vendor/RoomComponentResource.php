@@ -2,10 +2,10 @@
 
 namespace App\Http\Resources\V1\Vendor;
 
+use App\Helpers\MediaUrl;
 use App\Models\RoomComponent;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin RoomComponent
@@ -22,9 +22,7 @@ class RoomComponentResource extends JsonResource
             'name' => $this->name,
             'quantity' => (int) $this->quantity,
             'imagePath' => $this->image_path,
-            'imageUrl' => $this->image_path
-                ? (str_starts_with($this->image_path, 'http') ? $this->image_path : Storage::url($this->image_path))
-                : null,
+            'imageUrl' => MediaUrl::from($this->image_path),
             'description' => $this->description,
             'sortOrder' => (int) $this->sort_order,
             'attributes' => RoomComponentAttributeResource::collection($this->whenLoaded('attributes')),

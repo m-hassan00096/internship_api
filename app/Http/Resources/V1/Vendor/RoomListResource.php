@@ -4,10 +4,10 @@ namespace App\Http\Resources\V1\Vendor;
 
 use App\Enums\RoomAvailabilityStatus;
 use App\Enums\RoomStatus;
+use App\Helpers\MediaUrl;
 use App\Models\Room;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Lightweight room representation for the vendor rooms table view.
@@ -32,9 +32,7 @@ class RoomListResource extends JsonResource
         $imagePath = $this->primaryImage?->image_path
             ?? $this->images->first()?->image_path;
 
-        $imageUrl = $imagePath
-            ? (str_starts_with($imagePath, 'http') ? $imagePath : Storage::url($imagePath))
-            : null;
+        $imageUrl = MediaUrl::from($imagePath);
 
         return [
             'id' => $this->id,

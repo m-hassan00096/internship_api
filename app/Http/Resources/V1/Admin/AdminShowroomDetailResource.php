@@ -6,6 +6,7 @@ use App\Enums\ContractStatus;
 use App\Enums\ShowroomStatus;
 use App\Enums\UserActive;
 use App\Enums\VerificationStatus;
+use App\Helpers\MediaUrl;
 use App\Models\Showroom;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -55,7 +56,7 @@ class AdminShowroomDetailResource extends JsonResource
             'name' => $this->name,
             'slug' => $this->slug,
             'bio' => $this->bio,
-            'logo' => $this->logo,
+            'logo' => MediaUrl::from($this->logo),
             'phone' => $this->phone,
             'status' => [
                 'value' => $status?->value,

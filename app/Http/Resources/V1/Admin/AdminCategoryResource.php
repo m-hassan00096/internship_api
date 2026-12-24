@@ -2,10 +2,10 @@
 
 namespace App\Http\Resources\V1\Admin;
 
+use App\Helpers\MediaUrl;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin Category
@@ -28,7 +28,7 @@ class AdminCategoryResource extends JsonResource
             ],
             'displayName' => $this->localizedName(),
             'slug' => $this->slug,
-            'image' => $this->image_path ? Storage::disk('public')->url($this->image_path) : null,
+            'image' => MediaUrl::from($this->image_path),
             'isActive' => (bool) $this->is_active,
             'statusLabel' => $this->is_active ? __('admin/cms.active') : __('admin/cms.inactive'),
             'sortOrder' => (int) $this->sort_order,

@@ -4,6 +4,7 @@ namespace App\Http\Resources\V1\Admin;
 
 use App\Enums\ContractStatus;
 use App\Enums\ShowroomStatus;
+use App\Helpers\MediaUrl;
 use App\Models\Showroom;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -40,7 +41,7 @@ class AdminShowroomListResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
-            'logo' => $this->logo,
+            'logo' => MediaUrl::from($this->logo),
             'isVerified' => $this->relationLoaded('activeVerification')
                 ? (bool) $this->activeVerification
                 : false,

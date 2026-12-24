@@ -3,12 +3,12 @@
 namespace App\Http\Resources\V1\Admin;
 
 use App\Enums\ReviewStatus;
+use App\Helpers\MediaUrl;
 use App\Models\Review;
 use App\Models\Room;
 use App\Models\Showroom;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin Review
@@ -157,14 +157,6 @@ class AdminReviewDetailResource extends JsonResource
 
     protected function formatImageUrl(?string $path): ?string
     {
-        if (! $path) {
-            return null;
-        }
-
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
-        }
-
-        return Storage::url($path);
+        return MediaUrl::from($path);
     }
 }

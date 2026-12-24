@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1\Admin;
 
 use App\Enums\ContractStatus;
+use App\Helpers\MediaUrl;
 use App\Models\ShowroomContract;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -45,7 +46,7 @@ class AdminShowroomContractHistoryResource extends JsonResource
             'amount' => $baseAmount,
             'maxRooms' => (int) $this->max_rooms,
             'maxPackages' => (int) $this->max_packages,
-            'contractFile' => $this->contract_file,
+            'contractFile' => MediaUrl::from($this->contract_file),
             'status' => [
                 'value' => $status?->value,
                 'label' => $status?->label(),

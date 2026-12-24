@@ -2,10 +2,10 @@
 
 namespace App\Http\Resources\V1\Admin\Traits;
 
+use App\Helpers\MediaUrl;
 use App\Models\Package;
 use App\Models\Room;
 use App\Models\Showroom;
-use Illuminate\Support\Facades\Storage;
 
 trait ResolvesPromotionContent
 {
@@ -58,15 +58,7 @@ trait ResolvesPromotionContent
 
     protected function formatImageUrl(?string $path): ?string
     {
-        if (! $path) {
-            return null;
-        }
-
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
-        }
-
-        return Storage::url($path);
+        return MediaUrl::from($path);
     }
 
     protected function formatDays(int $days): string
