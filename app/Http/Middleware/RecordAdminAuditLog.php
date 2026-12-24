@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Services\V1\Admin\AdminAuditLogService;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Symfony\Component\HttpFoundation\Response;
 
 class RecordAdminAuditLog
@@ -29,10 +28,20 @@ class RecordAdminAuditLog
 
     private const REDACTED_KEYS = [
         'password',
-        'password_confirmation',
-        'currentPassword',
-        'newPassword',
+        'passwordconfirmation',
+        'currentpassword',
+        'newpassword',
         'token',
+        'accesstoken',
+        'refreshtoken',
+        'idtoken',
+        'remembertoken',
+        'authorization',
+        'apikey',
+        'clientsecret',
+        'secret',
+        'otp',
+        'otpcode',
     ];
 
     public function __construct(
@@ -66,7 +75,7 @@ class RecordAdminAuditLog
 
         $module = $this->resolveModule($routeName, $request->path());
         $action = $routeName !== '' ? $routeName : $request->method().' /'.$request->path();
-        $payload = Arr::except($request->all(), self::REDACTED_KEYS);
+        $payload = $this->redactPayload($request->input());
         $isSensitive = $isRejectedAccess || in_array($routeName, self::SENSITIVE_ROUTE_NAMES, true);
         $targetRef = $this->resolveTargetRef($request, $module);
 
@@ -88,6 +97,29 @@ class RecordAdminAuditLog
         }
 
         return $response;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $payload
+     * @return array<array-key, mixed>
+     */
+    private function redactPayload(array $payload): array
+    {
+        foreach ($payload as $key => $value) {
+            $normalizedKey = strtolower(str_replace(['_', '-'], '', (string) $key));
+
+            if (in_array($normalizedKey, self::REDACTED_KEYS, true)) {
+                unset($payload[$key]);
+
+                continue;
+            }
+
+            if (is_array($value)) {
+                $payload[$key] = $this->redactPayload($value);
+            }
+        }
+
+        return $payload;
     }
 
     private function resolveModule(string $routeName, string $path): string
