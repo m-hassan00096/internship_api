@@ -5,10 +5,10 @@ namespace App\Http\Resources\V1\Vendor;
 use App\Enums\PackageStatus;
 use App\Enums\RoomAvailabilityStatus;
 use App\Enums\RoomStatus;
+use App\Helpers\MediaUrl;
 use App\Models\Package;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin Package
@@ -46,11 +46,7 @@ class PackageResource extends JsonResource
             'name' => $this->name,
             'sku' => $this->sku,
             'description' => $this->description,
-            'image' => $this->image_path ? (
-                str_starts_with($this->image_path, 'http')
-                    ? $this->image_path
-                    : Storage::url($this->image_path)
-            ) : null,
+            'image' => MediaUrl::from($this->image_path),
             'price' => $packagePrice,
             'totalRoomsPrice' => $totalRoomsPrice > 0 ? $totalRoomsPrice : null,
             'savingsAmount' => $savingsAmount,
@@ -92,11 +88,7 @@ class PackageResource extends JsonResource
                             'label' => $roomStatus?->label(),
                         ],
                         'isPublished' => $roomStatus === RoomStatus::PUBLISHED ? 1 : 0,
-                        'primaryImage' => $primaryImage ? (
-                            str_starts_with($primaryImage->image_path, 'http')
-                                ? $primaryImage->image_path
-                                : Storage::url($primaryImage->image_path)
-                        ) : null,
+                        'primaryImage' => MediaUrl::from($primaryImage?->image_path),
                         'components' => $room->relationLoaded('components') ? $room->components->map(function ($c) {
                             return [
                                 'id' => $c->id,

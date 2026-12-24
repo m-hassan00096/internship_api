@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1\Admin;
 
 use App\Enums\RoomStatus;
+use App\Helpers\MediaUrl;
 use App\Models\Room;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -28,7 +29,7 @@ class AdminShowroomRoomResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'sku' => $this->sku,
-            'image' => $imagePath,
+            'image' => MediaUrl::from($imagePath),
             'category' => $this->category ? [
                 'id' => $this->category->id,
                 'name' => method_exists($this->category, 'localizedName')

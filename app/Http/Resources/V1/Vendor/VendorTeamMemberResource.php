@@ -3,11 +3,11 @@
 namespace App\Http\Resources\V1\Vendor;
 
 use App\Enums\UserActive;
+use App\Helpers\MediaUrl;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Lang;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin User
@@ -22,9 +22,7 @@ class VendorTeamMemberResource extends JsonResource
         $role = $this->roles->first();
         $roleLabelKey = $role ? 'vendor/team.default_roles.'.$role->name.'.label' : null;
 
-        $avatarUrl = $this->avatar
-            ? (str_starts_with($this->avatar, 'http') ? $this->avatar : Storage::url($this->avatar))
-            : null;
+        $avatarUrl = MediaUrl::from($this->avatar);
 
         $statusData = match ($this->user_active) {
             UserActive::ACTIVE => [

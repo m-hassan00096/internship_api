@@ -3,10 +3,10 @@
 namespace App\Http\Resources\V1\Vendor;
 
 use App\Enums\PackageStatus;
+use App\Helpers\MediaUrl;
 use App\Models\Package;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Lightweight package representation for the vendor packages table view.
@@ -24,9 +24,7 @@ class PackageListResource extends JsonResource
             ? $this->status
             : PackageStatus::tryFrom((int) $this->status);
 
-        $imageUrl = $this->image_path
-            ? (str_starts_with($this->image_path, 'http') ? $this->image_path : Storage::url($this->image_path))
-            : null;
+        $imageUrl = MediaUrl::from($this->image_path);
 
         return [
             'id' => $this->id,

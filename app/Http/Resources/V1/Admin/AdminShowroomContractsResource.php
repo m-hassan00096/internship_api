@@ -4,6 +4,7 @@ namespace App\Http\Resources\V1\Admin;
 
 use App\Enums\ContractStatus;
 use App\Enums\VerificationStatus;
+use App\Helpers\MediaUrl;
 use App\Models\Showroom;
 use App\Models\VendorRegistration;
 use Illuminate\Http\Request;
@@ -69,7 +70,7 @@ class AdminShowroomContractsResource extends JsonResource
                 'amount' => $baseAmount,
                 'maxRooms' => $maxRooms,
                 'maxPackages' => $maxPackages,
-                'contractFile' => $contract->contract_file,
+                'contractFile' => MediaUrl::from($contract->contract_file),
                 'status' => [
                     'value' => $contractStatus?->value,
                     'label' => $contractStatus?->label(),

@@ -3,10 +3,10 @@
 namespace App\Http\Resources\V1\Vendor;
 
 use App\Enums\ShowroomStatus;
+use App\Helpers\MediaUrl;
 use App\Models\Showroom;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin Showroom
@@ -22,13 +22,9 @@ class ShowroomResource extends JsonResource
             ? $this->status
             : ShowroomStatus::tryFrom((int) $this->status);
 
-        $logoUrl = $this->logo
-            ? (str_starts_with($this->logo, 'http') ? $this->logo : Storage::url($this->logo))
-            : null;
+        $logoUrl = MediaUrl::from($this->logo);
 
-        $coverUrl = $this->cover_image
-            ? (str_starts_with($this->cover_image, 'http') ? $this->cover_image : Storage::url($this->cover_image))
-            : null;
+        $coverUrl = MediaUrl::from($this->cover_image);
 
         return [
             'id' => $this->id,

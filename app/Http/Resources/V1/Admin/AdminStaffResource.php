@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1\Admin;
 
 use App\Enums\UserActive;
+use App\Helpers\MediaUrl;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -47,7 +48,7 @@ class AdminStaffResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name ?? '',
             'email' => $this->email,
-            'avatar' => $this->avatar,
+            'avatar' => MediaUrl::from($this->avatar),
             'role' => $roleData,
             'status' => $statusData,
             'lastLoginAt' => $this->last_login_at?->format('Y-m-d h:i A'),

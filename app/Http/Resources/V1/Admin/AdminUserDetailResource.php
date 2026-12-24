@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1\Admin;
 
 use App\Enums\UserActive;
+use App\Helpers\MediaUrl;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -40,7 +41,7 @@ class AdminUserDetailResource extends JsonResource
             'id' => $this->id,
             'userRef' => sprintf('#USR-%04d', $this->id),
             'name' => $this->name ?? __('admin/user.anonymous_user'),
-            'avatar' => $this->avatar,
+            'avatar' => MediaUrl::from($this->avatar),
             'phone' => $this->phone,
             'email' => $this->email,
             'authMethod' => [

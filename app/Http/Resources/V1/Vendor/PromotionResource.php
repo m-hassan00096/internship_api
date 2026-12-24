@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1\Vendor;
 
 use App\Enums\PromotionStatus;
+use App\Helpers\MediaUrl;
 use App\Models\Package;
 use App\Models\Promotion;
 use App\Models\PromotionType;
@@ -10,7 +11,6 @@ use App\Models\Room;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Lang;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin Promotion
@@ -32,7 +32,7 @@ class PromotionResource extends JsonResource
                 'id' => $promotable->id,
                 'name' => $promotable->name,
                 'sku' => $promotable->sku,
-                'image' => $path ? (str_starts_with($path, 'http') ? $path : Storage::url($path)) : null,
+                'image' => MediaUrl::from($path),
             ];
         }
 
@@ -44,7 +44,7 @@ class PromotionResource extends JsonResource
                 'id' => $promotable->id,
                 'name' => $promotable->name,
                 'sku' => $promotable->sku,
-                'image' => $path ? (str_starts_with($path, 'http') ? $path : Storage::url($path)) : null,
+                'image' => MediaUrl::from($path),
             ];
         }
 
