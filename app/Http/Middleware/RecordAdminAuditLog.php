@@ -15,6 +15,8 @@ class RecordAdminAuditLog
 
     private const SKIP_ROUTE_NAMES = [
         'admin.settings.update',
+        'admin.settings.notifications.rules.update',
+        'admin.settings.notifications.templates.update',
     ];
 
     private const SENSITIVE_ROUTE_NAMES = [

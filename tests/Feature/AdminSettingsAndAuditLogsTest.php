@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Enums\UserActive;
 use App\Enums\UserScope;
 use App\Models\AuditLog;
+use App\Models\NotificationDelivery;
+use App\Models\NotificationRule;
+use App\Models\NotificationTemplate;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -207,14 +210,178 @@ class AdminSettingsAndAuditLogsTest extends TestCase
         $this->assertStringNotContainsString('admin.cms.contact-info.update', $csv);
     }
 
+    public function test_super_admin_can_manage_content_standards_and_validates_ranges(): void
+    {
+        $this->actingAs($this->superAdmin, 'web')
+            ->getJson(route('admin.settings.show'))
+            ->assertOk()
+            ->assertJsonPath('data.minRoomImages', 3)
+            ->assertJsonPath('data.maxRoomImages', 10)
+            ->assertJsonPath('data.requireRoomItemPricing', true)
+            ->assertJsonPath('data.requireRoomDimensions', true)
+            ->assertJsonPath('data.minRoomDescriptionLength', 50)
+            ->assertJsonPath('data.minPackageRooms', 2)
+            ->assertJsonPath('data.maxPackageRooms', 6)
+            ->assertJsonPath('data.minPackageSavingsPercentage', 10)
+            ->assertJsonPath('data.maxRoomImageSizeMb', 8)
+            ->assertJsonPath('data.roomPublishingMode', 'direct_with_post_audit')
+            ->assertJsonPath('data.autoSuspendReportsThreshold', 5)
+            ->assertJsonPath('data.enableProfanityFilter', true)
+            ->assertJsonStructure([
+                'data' => [
+                    'allowedImageFormats',
+                    'blockedKeywords',
+                    'blockedKeywordsCount',
+                    'contentCompliance' => [
+                        'compliancePercentage',
+                        'recommendedResolution',
+                        'aspectRatio',
+                        'minResolution',
+                        'colorSpace',
+                        'maxFileSizeMb',
+                    ],
+                ],
+            ]);
+
+        // Cross-field validation: minRoomImages cannot exceed maxRoomImages
+        $this->actingAs($this->superAdmin, 'web')
+            ->putJson(route('admin.settings.update'), [
+                'minRoomImages' => 12,
+                'maxRoomImages' => 8,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['minRoomImages']);
+
+        // Valid content & media standards update
+        $this->actingAs($this->superAdmin, 'web')
+            ->putJson(route('admin.settings.update'), [
+                'minRoomImages' => 4,
+                'maxRoomImages' => 12,
+                'requireRoomItemPricing' => false,
+                'requireRoomDimensions' => true,
+                'minRoomDescriptionLength' => 80,
+                'minPackageRooms' => 3,
+                'maxPackageRooms' => 8,
+                'packageDiscountPolicy' => 'fixed_amount',
+                'minPackageSavingsPercentage' => 15,
+                'showLiveStockAvailability' => false,
+                'maxRoomImageSizeMb' => 10,
+                'allowedImageFormats' => ['jpg', 'png', 'webp', 'heic'],
+                'roomPublishingMode' => 'pre_approval',
+                'autoSuspendReportsThreshold' => 3,
+                'enableProfanityFilter' => true,
+                'blockedKeywords' => ['واتساب', 'تواصل خاص'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.minRoomImages', 4)
+            ->assertJsonPath('data.maxRoomImages', 12)
+            ->assertJsonPath('data.requireRoomItemPricing', false)
+            ->assertJsonPath('data.minRoomDescriptionLength', 80)
+            ->assertJsonPath('data.minPackageRooms', 3)
+            ->assertJsonPath('data.maxPackageRooms', 8)
+            ->assertJsonPath('data.packageDiscountPolicy', 'fixed_amount')
+            ->assertJsonPath('data.minPackageSavingsPercentage', 15)
+            ->assertJsonPath('data.showLiveStockAvailability', false)
+            ->assertJsonPath('data.maxRoomImageSizeMb', 10)
+            ->assertJsonPath('data.allowedImageFormats', ['jpg', 'png', 'webp', 'heic'])
+            ->assertJsonPath('data.roomPublishingMode', 'pre_approval')
+            ->assertJsonPath('data.autoSuspendReportsThreshold', 3)
+            ->assertJsonPath('data.blockedKeywordsCount', 2);
+    }
+
+    public function test_super_admin_can_manage_notification_gateways_rules_templates_and_deliveries(): void
+    {
+        $this->seed(\Database\Seeders\AdminSettingsAndAuditLogsSeeder::class);
+
+        // Unauthorized / unpermitted checks
+        $this->actingAs($this->moderator, 'web')
+            ->getJson(route('admin.settings.notifications.rules.index'))
+            ->assertForbidden();
+
+        // Rules listing & update
+        $rulesResponse = $this->actingAs($this->superAdmin, 'web')
+            ->getJson(route('admin.settings.notifications.rules.index'))
+            ->assertOk()
+            ->assertJsonCount(5, 'data');
+
+        $ruleId = $rulesResponse->json('data.0.id');
+
+        $this->actingAs($this->superAdmin, 'web')
+            ->putJson(route('admin.settings.notifications.rules.update', $ruleId), [
+                'smsEnabled' => true,
+                'recipients' => 'ops-team@baytfolio.com',
+                'isActive' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.smsEnabled', true)
+            ->assertJsonPath('data.recipients', 'ops-team@baytfolio.com');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $this->superAdmin->id,
+            'action' => 'admin.settings.notifications.rules.update',
+            'is_sensitive' => true,
+        ]);
+
+        // Templates listing & update
+        $templatesResponse = $this->actingAs($this->superAdmin, 'web')
+            ->getJson(route('admin.settings.notifications.templates.index'))
+            ->assertOk()
+            ->assertJsonCount(5, 'data');
+
+        $templateId = $templatesResponse->json('data.0.id');
+
+        $this->actingAs($this->superAdmin, 'web')
+            ->putJson(route('admin.settings.notifications.templates.update', $templateId), [
+                'subject' => [
+                    'ar' => 'عنوان محدث للقالب',
+                    'en' => 'Updated Template Subject',
+                ],
+                'emailBody' => 'مرحباً {showroom_name}، هذا نص محدث.',
+                'senderEmail' => 'alerts@baytfolio.com',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.subjectTranslations.ar', 'عنوان محدث للقالب')
+            ->assertJsonPath('data.emailBody', 'مرحباً {showroom_name}، هذا نص محدث.')
+            ->assertJsonPath('data.senderEmail', 'alerts@baytfolio.com');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $this->superAdmin->id,
+            'action' => 'admin.settings.notifications.templates.update',
+            'is_sensitive' => true,
+        ]);
+
+        // Deliveries monitor & channel filter
+        $this->actingAs($this->superAdmin, 'web')
+            ->getJson(route('admin.settings.notifications.deliveries.index', ['channel' => 'sms']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.channel', 'sms');
+
+        // Mail gateway connectivity test
+        $this->actingAs($this->superAdmin, 'web')
+            ->postJson(route('admin.settings.notifications.test-gateway'))
+            ->assertOk()
+            ->assertJsonPath('data.connected', true)
+            ->assertJsonPath('data.fromAddress', 'noreply@baytfolio.com');
+    }
+
     public function test_admin_settings_and_audit_logs_seeder_is_idempotent(): void
     {
         $this->seed(\Database\Seeders\AdminSettingsAndAuditLogsSeeder::class);
         $firstCount = AuditLog::count();
+        $firstRulesCount = NotificationRule::count();
+        $firstTemplatesCount = NotificationTemplate::count();
+        $firstDeliveriesCount = NotificationDelivery::count();
 
         $this->assertGreaterThanOrEqual(6, $firstCount);
+        $this->assertSame(5, $firstRulesCount);
+        $this->assertSame(5, $firstTemplatesCount);
+        $this->assertGreaterThanOrEqual(4, $firstDeliveriesCount);
 
         $this->seed(\Database\Seeders\AdminSettingsAndAuditLogsSeeder::class);
         $this->assertSame($firstCount, AuditLog::count());
+        $this->assertSame($firstRulesCount, NotificationRule::count());
+        $this->assertSame($firstTemplatesCount, NotificationTemplate::count());
+        $this->assertSame($firstDeliveriesCount, NotificationDelivery::count());
     }
 }
