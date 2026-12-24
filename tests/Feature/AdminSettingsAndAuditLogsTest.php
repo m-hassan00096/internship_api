@@ -207,12 +207,70 @@ class AdminSettingsAndAuditLogsTest extends TestCase
         $this->assertStringNotContainsString('admin.cms.contact-info.update', $csv);
     }
 
+    public function test_audit_logs_include_action_label_note_avatar_and_login_events(): void
+    {
+        $this->superAdmin->update([
+            'avatar' => 'avatars/superadmin.png',
+            'password' => 'SecretPass123!',
+        ]);
+
+        // Admin login must record an audit log entry under module "auth"
+        $this->postJson(route('login'), [
+            'login' => $this->superAdmin->email,
+            'password' => 'SecretPass123!',
+        ])->assertOk();
+
+        $loginLog = AuditLog::where('module', 'auth')
+            ->where('action', 'admin.auth.login')
+            ->firstOrFail();
+
+        // Mutation with a justification note must persist the note
+        $this->actingAs($this->superAdmin, 'web')
+            ->putJson(route('admin.cms.contact-info.update'), [
+                'phone' => '+20 2 5555 7777',
+                'email' => 'support@baytfolio.com',
+                'note' => 'تحديث رقم خدمة العملاء حسب اعتماد الإدارة.',
+            ])
+            ->assertOk();
+
+        $contactLog = AuditLog::where('module', 'cms')
+            ->where('action', 'admin.cms.contact-info.update')
+            ->firstOrFail();
+
+        $this->actingAs($this->superAdmin, 'web')
+            ->withHeader('Accept-Language', 'ar')
+            ->getJson(route('admin.audit-logs.show', $loginLog->id))
+            ->assertOk()
+            ->assertJsonPath('data.actionLabel', 'تسجيل دخول ناجح')
+            ->assertJsonPath('data.actor.avatar', url('/storage/avatars/superadmin.png'));
+
+        $this->actingAs($this->superAdmin, 'web')
+            ->withHeader('Accept-Language', 'en')
+            ->getJson(route('admin.audit-logs.show', $contactLog->id))
+            ->assertOk()
+            ->assertJsonPath('data.note', 'تحديث رقم خدمة العملاء حسب اعتماد الإدارة.')
+            ->assertJsonPath('data.actionLabel', 'Contact Info Updated');
+
+        $this->actingAs($this->superAdmin, 'web')
+            ->getJson(route('admin.audit-logs.index'))
+            ->assertOk()
+            ->assertJsonStructure([
+                'data' => [
+                    'filters' => [
+                        'actionOptions' => [
+                            '*' => ['key', 'label'],
+                        ],
+                    ],
+                ],
+            ]);
+    }
+
     public function test_admin_settings_and_audit_logs_seeder_is_idempotent(): void
     {
         $this->seed(\Database\Seeders\AdminSettingsAndAuditLogsSeeder::class);
         $firstCount = AuditLog::count();
 
-        $this->assertGreaterThanOrEqual(6, $firstCount);
+        $this->assertGreaterThanOrEqual(7, $firstCount);
 
         $this->seed(\Database\Seeders\AdminSettingsAndAuditLogsSeeder::class);
         $this->assertSame($firstCount, AuditLog::count());
