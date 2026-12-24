@@ -64,6 +64,7 @@ class AdminSettingsAndAuditLogsSeeder extends Seeder
                 'module' => 'roles',
                 'action' => 'admin.roles.permissions.update',
                 'description' => 'تحديث صلاحيات الدور Commercial Admin',
+                'note' => 'بناءً على اعتماد الإدارة التنفيذية لتفويض صلاحيات تعاقدات معارض الربع الأول.',
                 'is_sensitive' => true,
                 'status_code' => 200,
                 'target_ref' => 'Role: #Commercial Admin',
@@ -154,6 +155,20 @@ class AdminSettingsAndAuditLogsSeeder extends Seeder
                 'ip_address' => '89.148.24.110',
                 'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0',
                 'created_at' => now()->subHours(3),
+            ],
+            [
+                'user_id' => $superAdmin?->id,
+                'module' => 'auth',
+                'action' => 'admin.auth.login',
+                'description' => 'تسجيل دخول ناجح إلى لوحة الإدارة',
+                'is_sensitive' => false,
+                'status_code' => 200,
+                'target_ref' => 'Auth: #'.($superAdmin?->id ?? 1),
+                'old_values' => null,
+                'new_values' => null,
+                'ip_address' => '192.168.1.45',
+                'user_agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+                'created_at' => now()->subHours(4),
             ],
         ];
 

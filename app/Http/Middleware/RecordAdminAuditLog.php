@@ -80,6 +80,7 @@ class RecordAdminAuditLog
         $payload = $this->redactPayload($request->input());
         $isSensitive = $isRejectedAccess || in_array($routeName, self::SENSITIVE_ROUTE_NAMES, true);
         $targetRef = $this->resolveTargetRef($request, $module);
+        $note = $this->resolveNote($request);
 
         try {
             $this->auditLogService->record(
@@ -92,7 +93,8 @@ class RecordAdminAuditLog
                 request: $request,
                 isSensitive: $isSensitive,
                 statusCode: $statusCode,
-                targetRef: $targetRef
+                targetRef: $targetRef,
+                note: $note
             );
         } catch (\Throwable) {
             // Never fail the primary admin response if audit persistence fails.
@@ -147,6 +149,18 @@ class RecordAdminAuditLog
             $val = $request->route($param);
             if ($val !== null && $val !== '') {
                 return ucfirst($module).': #'.(string) $val;
+            }
+        }
+
+        return null;
+    }
+
+    private function resolveNote(Request $request): ?string
+    {
+        foreach (['note', 'reason', 'rejectReason', 'reject_reason'] as $key) {
+            $value = $request->input($key);
+            if (is_string($value) && trim($value) !== '') {
+                return mb_substr(trim($value), 0, 1000);
             }
         }
 

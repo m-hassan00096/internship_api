@@ -13,6 +13,7 @@ class AuditLog extends Model
         'module',
         'action',
         'description',
+        'note',
         'is_sensitive',
         'status_code',
         'auditable_type',

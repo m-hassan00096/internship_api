@@ -31,7 +31,8 @@ class AdminAuditLogService
         ?Request $request = null,
         bool $isSensitive = false,
         int $statusCode = 200,
-        ?string $targetRef = null
+        ?string $targetRef = null,
+        ?string $note = null
     ): AuditLog {
         $req = $request ?? request();
         $timestamp = now()->toIso8601String();
@@ -47,6 +48,7 @@ class AdminAuditLogService
             'module' => $module,
             'action' => $action,
             'description' => mb_substr($description, 0, 500),
+            'note' => $note !== null && trim($note) !== '' ? mb_substr(trim($note), 0, 1000) : null,
             'is_sensitive' => $isSensitive,
             'status_code' => $statusCode,
             'auditable_type' => $auditable ? $auditable::class : null,
@@ -109,6 +111,14 @@ class AdminAuditLogService
             ->values()
             ->all();
 
+        $actionOptions = collect($actions)
+            ->map(static fn (string $action): array => [
+                'key' => $action,
+                'label' => self::resolveActionLabel($action),
+            ])
+            ->values()
+            ->all();
+
         $admins = User::query()
             ->where('role', UserScope::ADMIN)
             ->orderBy('name')
@@ -133,6 +143,7 @@ class AdminAuditLogService
             'filters' => [
                 'modules' => $modules,
                 'actions' => $actions,
+                'actionOptions' => $actionOptions,
                 'admins' => $admins,
             ],
             'items' => AdminAuditLogResource::collection($paginator->items()),
@@ -143,6 +154,28 @@ class AdminAuditLogService
                 'total' => $paginator->total(),
             ],
         ];
+    }
+
+    /**
+     * Resolve a localized human-readable label for an audit log action.
+     */
+    public static function resolveActionLabel(string $action, int $statusCode = 200): string
+    {
+        $actions = __('admin/audit_logs.actions');
+
+        if (in_array($statusCode, [401, 403], true)) {
+            if (is_array($actions) && isset($actions['access_denied']) && is_string($actions['access_denied'])) {
+                return $actions['access_denied'];
+            }
+
+            return 'Access Denied';
+        }
+
+        if (is_array($actions) && isset($actions[$action]) && is_string($actions[$action])) {
+            return $actions[$action];
+        }
+
+        return $action;
     }
 
     /**
