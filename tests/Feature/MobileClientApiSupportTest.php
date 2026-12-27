@@ -171,4 +171,29 @@ class MobileClientApiSupportTest extends TestCase
 
         $this->assertDatabaseMissing('reviews', ['id' => $myRoomReview->id]);
     }
+
+    public function test_mobile_login_returns_user_name_and_avatar_url(): void
+    {
+        $client = User::factory()->create([
+            'name' => 'أحمد العميل',
+            'email' => 'mobile.name@example.com',
+            'phone' => '01012349988',
+            'password' => 'SecretPass123!',
+            'avatar' => 'avatars/clients/ahmed.png',
+            'role' => UserScope::CLIENT,
+            'user_active' => UserActive::ACTIVE,
+        ]);
+
+        $this->postJson('/api/v1/mobile/auth/login', [
+            'login' => $client->email,
+            'password' => 'SecretPass123!',
+        ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.user.name', 'أحمد العميل')
+            ->assertJsonPath('data.user.avatar', url('/storage/avatars/clients/ahmed.png'))
+            ->assertJsonPath('data.user.email', 'mobile.name@example.com')
+            ->assertJsonPath('data.user.phone', '01012349988')
+            ->assertJsonPath('data.user.role', UserScope::CLIENT->value);
+    }
 }

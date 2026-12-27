@@ -7,6 +7,7 @@ use App\Enums\UserScope;
 use App\Exceptions\AccountInactiveException;
 use App\Exceptions\InvalidLoginException;
 use App\Exceptions\InvalidLogoutException;
+use App\Helpers\MediaUrl;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
@@ -52,7 +53,8 @@ class MobileService
         $token = $user->createToken('mobile-client')->plainTextToken;
 
         $userData = [
-            'avatar' => $user->avatar,
+            'name' => $user->name,
+            'avatar' => MediaUrl::from($user->avatar),
             'phone' => $user->phone,
             'email' => $user->email,
             'role' => $role->value,
