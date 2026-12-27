@@ -37,11 +37,7 @@ class RoomController extends Controller
     {
         $validated = $request->validated();
 
-        if (! empty($validated['roomIds'])) {
-            return ApiResponse::success(
-                $this->roomService->compareRooms($validated['roomIds'])
-            );
-        }
+
 
         $client = $request->authenticatedClient();
 
