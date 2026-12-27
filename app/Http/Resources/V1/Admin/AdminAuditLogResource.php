@@ -2,7 +2,9 @@
 
 namespace App\Http\Resources\V1\Admin;
 
+use App\Helpers\MediaUrl;
 use App\Models\AuditLog;
+use App\Services\V1\Admin\AdminAuditLogService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,6 +23,7 @@ class AdminAuditLogResource extends JsonResource
             $moduleLabel = $this->module;
         }
 
+        $statusCode = (int) ($this->status_code ?? 200);
         $actorRole = null;
         if ($this->relationLoaded('user') && $this->user) {
             $actorRole = $this->user->getRoleNames()->first();
@@ -32,9 +35,11 @@ class AdminAuditLogResource extends JsonResource
             'module' => $this->module,
             'moduleLabel' => $moduleLabel,
             'action' => $this->action,
+            'actionLabel' => AdminAuditLogService::resolveActionLabel((string) $this->action, $statusCode),
             'description' => $this->description,
+            'note' => $this->note,
             'isSensitive' => (bool) $this->is_sensitive,
-            'statusCode' => (int) ($this->status_code ?? 200),
+            'statusCode' => $statusCode,
             'actor' => $this->whenLoaded('user', function () use ($actorRole): ?array {
                 if (! $this->user) {
                     return null;
@@ -44,6 +49,7 @@ class AdminAuditLogResource extends JsonResource
                     'id' => (int) $this->user->id,
                     'name' => $this->user->name,
                     'email' => $this->user->email,
+                    'avatar' => MediaUrl::from($this->user->avatar),
                     'role' => $actorRole,
                 ];
             }),

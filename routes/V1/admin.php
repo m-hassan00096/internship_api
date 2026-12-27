@@ -228,6 +228,15 @@ Route::prefix('admin')->group(function (): void {
             ->group(function (): void {
                 Route::get('/', [SettingController::class, 'show'])->name('show');
                 Route::put('/update', [SettingController::class, 'update'])->name('update');
+
+                Route::prefix('notifications')->name('notifications.')->group(function (): void {
+                    Route::get('/rules', [SettingController::class, 'notificationRules'])->name('rules.index');
+                    Route::put('/rules/{id}', [SettingController::class, 'updateNotificationRule'])->whereNumber('id')->name('rules.update');
+                    Route::get('/templates', [SettingController::class, 'notificationTemplates'])->name('templates.index');
+                    Route::put('/templates/{id}', [SettingController::class, 'updateNotificationTemplate'])->whereNumber('id')->name('templates.update');
+                    Route::get('/deliveries', [SettingController::class, 'notificationDeliveries'])->name('deliveries.index');
+                    Route::post('/test-gateway', [SettingController::class, 'testMailGateway'])->name('test-gateway');
+                });
             });
 
         Route::prefix('audit-logs')
