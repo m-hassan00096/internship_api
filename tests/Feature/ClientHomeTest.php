@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\DiscountType;
 use App\Enums\ReviewStatus;
+use App\Enums\UserScope;
 use App\Enums\VerificationStatus;
 use App\Models\Category;
 use App\Models\Package;
@@ -18,6 +19,7 @@ use App\Models\Showroom;
 use App\Models\ShowroomBranch;
 use App\Models\ShowroomVerification;
 use App\Models\Tag;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -362,8 +364,19 @@ class ClientHomeTest extends TestCase
         ]);
         $draftRoom = Room::factory()->create(['showrooms_id' => $showroomA->id, 'category_id' => $category->id, 'name' => 'Draft Room']);
 
-        $this->withHeader('Accept-Language', 'ar')
-            ->getJson(route('client.rooms.compare', ['roomIds' => [$roomB->id, $roomA->id]]))
+        // Guest cannot access protected compare route
+        $this->getJson(route('client.rooms.compare'))
+            ->assertUnauthorized();
+
+        $client = User::factory()->create(['role' => UserScope::CLIENT]);
+
+        $this->actingAs($client, 'web')
+            ->putJson(route('client.comparisons.sync'), ['roomIds' => [$roomB->id, $roomA->id]])
+            ->assertOk();
+
+        $this->actingAs($client, 'web')
+            ->withHeader('Accept-Language', 'ar')
+            ->getJson(route('client.rooms.compare'))
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.id', $roomB->id)
@@ -383,13 +396,9 @@ class ClientHomeTest extends TestCase
             ->assertJsonMissingPath('data.1.category')
             ->assertJsonMissingPath('data.1.componentsSummary');
 
-        // Needs at least 2 distinct roomIds
-        $this->getJson(route('client.rooms.compare', ['roomIds' => [$roomA->id]]))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['roomIds']);
-
-        // Draft room cannot be compared
-        $this->getJson(route('client.rooms.compare', ['roomIds' => [$roomA->id, $draftRoom->id]]))
+        // Draft room cannot be synced for comparison
+        $this->actingAs($client, 'web')
+            ->putJson(route('client.comparisons.sync'), ['roomIds' => [$roomA->id, $draftRoom->id]])
             ->assertNotFound();
     }
 }
