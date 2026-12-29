@@ -114,9 +114,18 @@ class ClientShowroomService
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    public function listShowrooms(array $filters = []): array
+    /**
+     * Retrieve directory filter options and total active showrooms count.
+     *
+     * @return array{
+     *     totalShowroomsCount: int,
+     *     cities: array<int, string>,
+     *     categories: array<int, array{id: int, name: string}>
+     * }
+     */
+    public function getFilterOptions(?Builder $baseQuery = null): array
     {
-        $baseQuery = $this->publicQuery();
+        $baseQuery ??= $this->publicQuery();
 
         $totalShowroomsCount = (clone $baseQuery)->count();
 
@@ -143,6 +152,24 @@ class ClientShowroomService
             ])
             ->values()
             ->all();
+
+        return [
+            'totalShowroomsCount' => $totalShowroomsCount,
+            'cities' => $cities,
+            'categories' => $categories,
+        ];
+    }
+
+    /**
+     * List active showrooms with search, location, rating, verification, and sorting.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function listShowrooms(array $filters = []): array
+    {
+        $baseQuery = $this->publicQuery();
+        $filterOptions = $this->getFilterOptions($baseQuery);
 
         $query = clone $baseQuery;
 
@@ -229,10 +256,10 @@ class ClientShowroomService
         $this->attachCategoriesCount($items);
 
         return [
-            'totalShowroomsCount' => $totalShowroomsCount,
+            'totalShowroomsCount' => $filterOptions['totalShowroomsCount'],
             'filters' => [
-                'cities' => $cities,
-                'categories' => $categories,
+                'cities' => $filterOptions['cities'],
+                'categories' => $filterOptions['categories'],
             ],
             'items' => ClientShowroomDirectoryResource::collection($items)->resolve(),
             'pagination' => [

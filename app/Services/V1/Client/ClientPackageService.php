@@ -96,9 +96,17 @@ class ClientPackageService
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    public function listPackages(array $filters = []): array
+    /**
+     * Retrieve package catalog filter options and preset ranges.
+     *
+     * @return array{
+     *     showrooms: array<int, array{id: int, name: string, packagesCount: int}>,
+     *     categories: array<int, array{id: int, name: string, packagesCount: int}>
+     * }
+     */
+    public function getFilterOptions(?Builder $baseQuery = null): array
     {
-        $baseQuery = $this->publicQuery();
+        $baseQuery ??= $this->publicQuery();
 
         $availableShowrooms = Showroom::query()
             ->whereIn('id', (clone $baseQuery)->select('showrooms_id'))
@@ -148,6 +156,42 @@ class ClientPackageService
             ])
             ->values()
             ->all();
+
+        return [
+            'showrooms' => $availableShowrooms,
+            'categories' => $availableCategories,
+        ];
+    }
+
+    /**
+     * Retrieve package filters formatted for the dedicated filters endpoint.
+     *
+     * @return array{
+     *     showrooms: array<int, array{id: int, name: string, packagesCount: int}>,
+     *     categories: array<int, array{id: int, name: string, packagesCount: int}>,
+     *     budgetRanges: array<int, string>,
+     *     roomsCounts: array<int, string>
+     * }
+     */
+    public function getMobileFilters(): array
+    {
+        return [
+            ...$this->getFilterOptions(),
+            'budgetRanges' => ['all', 'under_100k', '100k_150k', '150k_200k', '200k_300k', 'over_300k'],
+            'roomsCounts' => ['all', '3', '4', '5', '6+'],
+        ];
+    }
+
+    /**
+     * List published furnishing packages with budget ranges, showroom filters, AND category matching, and sorting.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function listPackages(array $filters = []): array
+    {
+        $baseQuery = $this->publicQuery();
+        $filterOptions = $this->getFilterOptions($baseQuery);
 
         $query = (clone $baseQuery)->with([
             'rooms' => fn ($q) => $q
@@ -200,10 +244,7 @@ class ClientPackageService
         $paginator = $query->paginate($perPage);
 
         return [
-            'filters' => [
-                'showrooms' => $availableShowrooms,
-                'categories' => $availableCategories,
-            ],
+            'filters' => $filterOptions,
             'featuredPackage' => $featuredCandidate
                 ? (new ClientPackageCardResource($featuredCandidate))->resolve()
                 : null,

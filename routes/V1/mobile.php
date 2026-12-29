@@ -2,6 +2,7 @@
 
 use App\Enums\UserScope;
 use App\Http\Controllers\Api\V1\Mobile\AuthRegisterMobileController;
+use App\Http\Controllers\Api\V1\Mobile\FilterController;
 use App\Http\Controllers\Api\V1\Mobile\GoogleLoginMobileController;
 use App\Http\Controllers\Api\V1\Mobile\LoginMobileController;
 use App\Http\Controllers\Api\V1\Mobile\LogoutMobileController;
@@ -9,6 +10,8 @@ use App\Http\Controllers\Api\V1\ResetPassword\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('mobile')->group(function (): void {
+    Route::get('/filters', FilterController::class)->name('mobile.filters');
+
     Route::prefix('auth')->group(function (): void {
         Route::post('/register', [AuthRegisterMobileController::class, 'register'])->name('mobile.auth.register');
         Route::post('/verify-phone', [AuthRegisterMobileController::class, 'verifyPhone'])->name('mobile.auth.verify-phone');
