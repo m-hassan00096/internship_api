@@ -2,8 +2,12 @@
 
 namespace App\Http\Resources\V1\Admin;
 
+use App\Enums\ContractStatus;
 use App\Enums\RegistrationStatus;
+use App\Enums\ShowroomStatus;
 use App\Enums\UserActive;
+use App\Enums\VerificationStatus;
+use App\Helpers\MediaUrl;
 use App\Models\VendorRegistration;
 use App\Models\VendorRegistrationHistory;
 use Illuminate\Http\Request;
@@ -87,6 +91,63 @@ class VendorRegistrationDetailResource extends JsonResource
                 ];
             }),
             'timeline' => VendorRegistrationHistoryResource::collection($this->whenLoaded('histories')),
+            'showroom' => $this->whenLoaded('user', function (): ?array {
+                $showroom = $this->user?->showroom;
+                if (! $showroom) {
+                    return null;
+                }
+
+                $showroomStatus = $showroom->status instanceof ShowroomStatus
+                    ? $showroom->status
+                    : ShowroomStatus::tryFrom((int) $showroom->status);
+
+                $contract = $showroom->activeContract;
+                $contractStatus = $contract?->status instanceof ContractStatus
+                    ? $contract->status
+                    : ($contract?->status !== null ? ContractStatus::tryFrom((int) $contract->status) : null);
+
+                $verification = $showroom->activeVerification;
+                $verificationStatus = $verification?->status instanceof VerificationStatus
+                    ? $verification->status
+                    : ($verification?->status !== null ? VerificationStatus::tryFrom((int) $verification->status) : null);
+
+                return [
+                    'id' => (int) $showroom->id,
+                    'name' => $showroom->name,
+                    'slug' => $showroom->slug,
+                    'logo' => MediaUrl::from($showroom->logo),
+                    'status' => [
+                        'value' => $showroomStatus?->value,
+                        'label' => $showroomStatus?->label(),
+                    ],
+                    'branchesCount' => $showroom->relationLoaded('branches') ? $showroom->branches->count() : $showroom->branches()->count(),
+                    'activeContract' => $contract ? [
+                        'id' => (int) $contract->id,
+                        'contractNumber' => $contract->contract_number,
+                        'startedAt' => $contract->started_at?->toDateString(),
+                        'endAt' => $contract->end_at?->toDateString(),
+                        'amount' => (float) $contract->amount,
+                        'maxRooms' => (int) $contract->max_rooms,
+                        'maxPackages' => (int) $contract->max_packages,
+                        'status' => [
+                            'value' => $contractStatus?->value,
+                            'label' => $contractStatus?->label(),
+                        ],
+                    ] : null,
+                    'activeVerification' => $verification ? [
+                        'id' => (int) $verification->id,
+                        'month' => (int) $verification->month,
+                        'monthlyPrice' => (float) $verification->monthly_price,
+                        'totalAmount' => (float) $verification->total_amount,
+                        'startAt' => $verification->start_at?->toDateString(),
+                        'endAt' => $verification->end_at?->toDateString(),
+                        'status' => [
+                            'value' => $verificationStatus?->value,
+                            'label' => $verificationStatus?->label(),
+                        ],
+                    ] : null,
+                ];
+            }),
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

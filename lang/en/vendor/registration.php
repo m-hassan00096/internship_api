@@ -6,6 +6,10 @@ return [
         'UNDER_REVIEW' => 'Under Review',
         'APPROVED' => 'Approved',
         'REJECTED' => 'Rejected',
+        'CONTACTED' => 'Contacted',
+        'QUALIFIED' => 'Qualified',
+        'AWAITING_AGREEMENT' => 'Awaiting Agreement',
+        'CLOSED' => 'Closed',
         'UNKNOWN' => 'Unknown',
     ],
 
@@ -14,6 +18,10 @@ return [
         'UNDER_REVIEW' => 'Your showroom registration is currently under review.',
         'APPROVED' => 'Your registration request has been approved successfully.',
         'REJECTED' => 'We regret to inform you that your registration request was rejected.',
+        'CONTACTED' => 'Our team has contacted the showroom representative to complete commercial details.',
+        'QUALIFIED' => 'The application has been qualified and meets onboarding requirements.',
+        'AWAITING_AGREEMENT' => 'The application is awaiting contract agreement confirmation.',
+        'CLOSED' => 'The registration request file has been closed.',
         'UNKNOWN' => 'Unknown registration status.',
     ],
 
@@ -25,6 +33,7 @@ return [
         'status_updated' => 'Registration status updated successfully.',
         'approved_success' => 'Registration approved, vendor account created, and activation link sent.',
         'rejected_success' => 'Registration rejected and applicant notified with the reason.',
+        'setup_success' => 'Showroom, contract, and vendor account setup completed successfully.',
     ],
 
     'errors' => [

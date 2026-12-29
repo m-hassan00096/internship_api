@@ -5,6 +5,7 @@ return [
         'created_success' => 'Showroom and contract created successfully.',
         'status_updated' => 'Showroom status updated successfully.',
         'contract_renewed' => 'Contract renewed and scheduled successfully.',
+        'limits_updated' => 'Showroom room and package limits updated successfully.',
         'verification_updated' => 'Official verification status updated successfully.',
     ],
     'errors' => [

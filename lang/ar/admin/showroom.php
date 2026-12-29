@@ -5,6 +5,7 @@ return [
         'created_success' => 'تم إنشاء وتجهيز المعرض بنجاح.',
         'status_updated' => 'تم تحديث حالة المعرض بنجاح.',
         'contract_renewed' => 'تم تجديد وجدولة العقد بنجاح.',
+        'limits_updated' => 'تم تحديث حدود الغرف والباقات بنجاح.',
         'verification_updated' => 'تم تحديث حالة التوثيق الرسمي بنجاح.',
     ],
     'errors' => [

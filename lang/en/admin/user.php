@@ -14,6 +14,7 @@ return [
     ],
     'messages' => [
         'status_updated' => 'User status updated successfully.',
+        'client_deleted' => 'Client user account deleted successfully.',
         'created' => 'Admin staff member created successfully.',
         'updated' => 'Admin staff member updated successfully.',
         'deleted' => 'Admin staff member deleted successfully.',

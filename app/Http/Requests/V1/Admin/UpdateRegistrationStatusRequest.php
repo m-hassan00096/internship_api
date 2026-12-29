@@ -31,6 +31,10 @@ class UpdateRegistrationStatusRequest extends FormRequest
                 Rule::in([
                     RegistrationStatus::NEW->value,
                     RegistrationStatus::UNDER_REVIEW->value,
+                    RegistrationStatus::CONTACTED->value,
+                    RegistrationStatus::QUALIFIED->value,
+                    RegistrationStatus::AWAITING_AGREEMENT->value,
+                    RegistrationStatus::CLOSED->value,
                 ]),
             ],
             'notes' => ['nullable', 'string', 'max:1000'],

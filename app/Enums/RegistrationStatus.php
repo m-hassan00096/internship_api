@@ -8,6 +8,10 @@ enum RegistrationStatus: int
     case UNDER_REVIEW = 1;
     case APPROVED = 2;
     case REJECTED = 3;
+    case CONTACTED = 4;
+    case QUALIFIED = 5;
+    case AWAITING_AGREEMENT = 6;
+    case CLOSED = 7;
 
     public function label(): string
     {
