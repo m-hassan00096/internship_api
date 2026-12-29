@@ -274,6 +274,11 @@ class PackageService
             }
         }
 
+        if (! empty($filters['categoryId']) && $filters['categoryId'] !== 'all') {
+            $categoryId = (int) $filters['categoryId'];
+            $query->whereHas('rooms', fn ($rq) => $rq->where('category_id', $categoryId));
+        }
+
         if (! empty($filters['search'])) {
             $search = trim((string) $filters['search']);
             $query->where(function ($q) use ($search): void {

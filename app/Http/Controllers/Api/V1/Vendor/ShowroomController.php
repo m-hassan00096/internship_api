@@ -67,6 +67,29 @@ class ShowroomController extends Controller
     }
 
     /**
+     * عرض صفحة العقد والاستخدام الكاملة (العقد الحالي، نسب الاستهلاك، التوثيق، وسجل العقود)
+     */
+    public function contracts(Request $request): JsonResponse
+    {
+        $overview = $this->service->getContractAndUsageOverview($request->user());
+
+        return ApiResponse::success([
+            'activeContract' => $overview['activeContract']
+                ? new ShowroomContractResource($overview['activeContract'])
+                : null,
+            'usage' => $overview['usage'],
+            'verification' => [
+                'isVerified' => $overview['verification']['isVerified'],
+                'monthlyPrice' => $overview['verification']['monthlyPrice'],
+                'current' => $overview['verification']['current']
+                    ? new ShowroomVerificationResource($overview['verification']['current'])
+                    : null,
+            ],
+            'history' => ShowroomContractResource::collection($overview['history']),
+        ]);
+    }
+
+    /**
      * عرض حالة التوثيق الحالية وسجل التوثيق للمعرض
      */
     public function verification(Request $request): JsonResponse

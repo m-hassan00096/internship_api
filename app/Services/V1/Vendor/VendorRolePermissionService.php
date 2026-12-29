@@ -231,6 +231,16 @@ class VendorRolePermissionService
     }
 
     /**
+     * Return all available vendor permission modules for role creation/editing UI.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAvailableModules(): array
+    {
+        return $this->buildModulesMatrix([]);
+    }
+
+    /**
      * Create a new custom role for the showroom team.
      *
      * @param  array<string, mixed>  $data

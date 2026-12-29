@@ -27,6 +27,7 @@ class ListVendorPackagesRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:100'],
+            'categoryId' => ['nullable', 'string', 'max:50'],
             'status' => ['nullable', 'string', 'in:all,draft,published,archived,0,1,2'],
             'sortBy' => ['nullable', 'string', 'in:latest,oldest,price_asc,price_desc,name_asc,name_desc'],
             'perPage' => ['nullable', 'integer', 'min:1', 'max:100'],
