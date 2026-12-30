@@ -78,6 +78,20 @@ class DashboardGapEndpointsTest extends TestCase
             ->deleteJson(route('admin.users.destroy', $client->id))
             ->assertForbidden();
 
+        $moderator = User::factory()->create([
+            'role' => UserScope::ADMIN,
+            'user_active' => UserActive::ACTIVE,
+        ]);
+        $moderator->assignRole('Moderator');
+
+        $this->actingAs($moderator, 'web')
+            ->deleteJson(route('admin.users.destroy', $client->id))
+            ->assertForbidden();
+
+        $this->actingAs($moderator, 'web')
+            ->getJson(route('admin.commercial-accounts.index'))
+            ->assertForbidden();
+
         // Cannot delete non-client via admin.users.destroy
         $this->actingAs($this->admin, 'web')
             ->deleteJson(route('admin.users.destroy', $vendor->id))
