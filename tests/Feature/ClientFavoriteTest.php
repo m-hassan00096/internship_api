@@ -104,14 +104,17 @@ class ClientFavoriteTest extends TestCase
             ->assertJsonPath('data.items.0.id', $roomA->id)
             ->assertJsonPath('data.items.0.isSaved', 1);
 
+        $client->comparisonRooms()->sync([$roomA->id, $roomB->id]);
+        $otherClient->comparisonRooms()->sync([$roomA->id, $roomB->id]);
+
         $this->actingAs($client, 'web')
-            ->getJson(route('client.rooms.compare', ['roomIds' => [$roomA->id, $roomB->id]]))
+            ->getJson(route('client.rooms.compare'))
             ->assertOk()
             ->assertJsonPath('data.0.isSaved', 1)
             ->assertJsonPath('data.1.isSaved', 0);
 
         $this->actingAs($otherClient, 'web')
-            ->getJson(route('client.rooms.compare', ['roomIds' => [$roomA->id, $roomB->id]]))
+            ->getJson(route('client.rooms.compare'))
             ->assertOk()
             ->assertJsonPath('data.0.isSaved', 0)
             ->assertJsonPath('data.1.isSaved', 0);

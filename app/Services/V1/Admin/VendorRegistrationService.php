@@ -5,13 +5,17 @@ namespace App\Services\V1\Admin;
 use App\Enums\RegistrationStatus;
 use App\Enums\UserActive;
 use App\Enums\UserScope;
+use App\Enums\VerificationStatus;
 use App\Exceptions\InvalidRegistrationActionException;
 use App\Mail\VendorApprovedMail;
 use App\Mail\VendorRejectedMail;
+use App\Models\BusinessType;
 use App\Models\Permission;
+use App\Models\Showroom;
 use App\Models\User;
 use App\Models\VendorRegistration;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -23,14 +27,29 @@ use Spatie\Permission\Models\Role;
 class VendorRegistrationService
 {
     /**
-     * جلب قائمة طلبات التسجيل مع إمكانية الفلترة بالحالة والبحث
+     * جلب قائمة طلبات التسجيل مع الفلترة بالحالة ونوع النشاط والتاريخ والبحث والترتيب
+     *
+     * @param  array<string, mixed>  $filters
      */
-    public function getRegistrations(?int $status = null, ?string $search = null, int $perPage = 15): LengthAwarePaginator
-    {
-        return VendorRegistration::query()
+    public function getRegistrations(
+        ?int $status = null,
+        ?string $search = null,
+        int $perPage = 15,
+        array $filters = []
+    ): LengthAwarePaginator {
+        $query = VendorRegistration::query()
             ->with('businessType')
             ->when($status !== null, function (Builder $query) use ($status): void {
                 $query->where('status', $status);
+            })
+            ->when(! empty($filters['businessTypeId']), function (Builder $query) use ($filters): void {
+                $query->where('business_type_id', (int) $filters['businessTypeId']);
+            })
+            ->when(! empty($filters['dateFrom']), function (Builder $query) use ($filters): void {
+                $query->whereDate('created_at', '>=', $filters['dateFrom']);
+            })
+            ->when(! empty($filters['dateTo']), function (Builder $query) use ($filters): void {
+                $query->whereDate('created_at', '<=', $filters['dateTo']);
             })
             ->when($search !== null && $search !== '', function (Builder $query) use ($search): void {
                 $escapedSearch = addcslashes($search, '%_\\');
@@ -43,9 +62,72 @@ class VendorRegistrationService
                         ->orWhere('email', 'like', $like)
                         ->orWhere('phone', 'like', $like);
                 });
-            })
-            ->orderByDesc('id')
-            ->paginate($perPage);
+            });
+
+        if (($filters['sortBy'] ?? 'latest') === 'oldest') {
+            $query->orderBy('id');
+        } else {
+            $query->orderByDesc('id');
+        }
+
+        return $query->paginate($perPage);
+    }
+
+    /**
+     * Retrieve KPI counters and dropdown filter options for registrations.
+     *
+     * @return array{
+     *     kpis: array<string, int>,
+     *     filters: array<string, mixed>
+     * }
+     */
+    public function getSummaryAndFilters(): array
+    {
+        $counts = VendorRegistration::query()
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $kpis = [
+            'total' => (int) $counts->sum(),
+            'new' => (int) ($counts->get(RegistrationStatus::NEW->value) ?? 0),
+            'underReview' => (int) ($counts->get(RegistrationStatus::UNDER_REVIEW->value) ?? 0),
+            'contacted' => (int) ($counts->get(RegistrationStatus::CONTACTED->value) ?? 0),
+            'qualified' => (int) ($counts->get(RegistrationStatus::QUALIFIED->value) ?? 0),
+            'awaitingAgreement' => (int) ($counts->get(RegistrationStatus::AWAITING_AGREEMENT->value) ?? 0),
+            'approved' => (int) ($counts->get(RegistrationStatus::APPROVED->value) ?? 0),
+            'rejected' => (int) ($counts->get(RegistrationStatus::REJECTED->value) ?? 0),
+            'closed' => (int) ($counts->get(RegistrationStatus::CLOSED->value) ?? 0),
+        ];
+
+        $statuses = array_map(
+            static fn (RegistrationStatus $case): array => [
+                'value' => $case->value,
+                'name' => $case->name,
+                'label' => $case->label(),
+                'count' => (int) ($counts->get($case->value) ?? 0),
+            ],
+            RegistrationStatus::cases()
+        );
+
+        $businessTypes = BusinessType::query()
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get()
+            ->map(static fn (BusinessType $type): array => [
+                'id' => (int) $type->id,
+                'name' => $type->localizedName(),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'kpis' => $kpis,
+            'filters' => [
+                'statuses' => $statuses,
+                'businessTypes' => $businessTypes,
+            ],
+        ];
     }
 
     /**
@@ -54,7 +136,13 @@ class VendorRegistrationService
     public function getDetails(int|string $id): VendorRegistration
     {
         return VendorRegistration::query()
-            ->with(['businessType', 'user', 'histories.changedBy'])
+            ->with([
+                'businessType',
+                'user.showroom.activeContract',
+                'user.showroom.activeVerification',
+                'user.showroom.branches',
+                'histories.changedBy',
+            ])
             ->where(function (Builder $query) use ($id): void {
                 if (is_numeric($id)) {
                     $query->where('id', (int) $id);
@@ -205,6 +293,70 @@ class VendorRegistrationService
             });
 
             return $registration;
+        });
+    }
+
+    /**
+     * Complete onboarding setup for a registration: approve if needed, create showroom, branch, contract, and optional verification.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function setupShowroom(
+        int|string $id,
+        array $data,
+        ?UploadedFile $logo,
+        ?UploadedFile $coverImage,
+        ?UploadedFile $contractFile,
+        User $adminUser,
+        AdminShowroomService $showroomService
+    ): VendorRegistration {
+        return DB::transaction(function () use ($id, $data, $logo, $coverImage, $contractFile, $adminUser, $showroomService): VendorRegistration {
+            $registration = $this->findForUpdate($id);
+
+            if ($registration->status === RegistrationStatus::REJECTED || $registration->status === RegistrationStatus::CLOSED) {
+                throw new InvalidRegistrationActionException(__('vendor/registration.errors.already_finalized'));
+            }
+
+            if ($registration->user_id === null) {
+                $approved = $this->approveAndGenerateSetupLink(
+                    id: $registration->id,
+                    adminUser: $adminUser,
+                    notes: $data['notes'] ?? null
+                );
+                $registration = $approved['registration'];
+            }
+
+            $showroomPayload = array_merge($data, [
+                'vendorRegistrationId' => $registration->id,
+            ]);
+
+            $showroom = $showroomService->createShowroom(
+                data: $showroomPayload,
+                logo: $logo,
+                coverImage: $coverImage,
+                contractFile: $contractFile,
+                adminUser: $adminUser
+            );
+
+            if (! empty($data['verification']) && is_array($data['verification'])) {
+                $ver = $data['verification'];
+                $month = (int) $ver['month'];
+                $monthlyPrice = (float) $ver['monthlyPrice'];
+                $verStatus = isset($ver['status'])
+                    ? VerificationStatus::from((int) $ver['status'])
+                    : VerificationStatus::APPROVED;
+
+                $showroom->verifications()->create([
+                    'month' => $month,
+                    'monthly_price' => $monthlyPrice,
+                    'total_amount' => round($month * $monthlyPrice, 2),
+                    'status' => $verStatus,
+                    'start_at' => $verStatus === VerificationStatus::APPROVED ? now()->toDateString() : null,
+                    'end_at' => $verStatus === VerificationStatus::APPROVED ? now()->addMonths($month)->toDateString() : null,
+                ]);
+            }
+
+            return $this->getDetails($registration->id);
         });
     }
 

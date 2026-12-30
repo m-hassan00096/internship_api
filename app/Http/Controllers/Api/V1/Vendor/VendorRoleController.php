@@ -28,6 +28,16 @@ class VendorRoleController extends Controller
     }
 
     /**
+     * عرض شجرة الصلاحيات المتاحة عند إنشاء أو تعديل دور في المعرض
+     */
+    public function permissions(): JsonResponse
+    {
+        return ApiResponse::success([
+            'modules' => $this->roleService->getAvailableModules(),
+        ]);
+    }
+
+    /**
      * إنشاء دور مخصص جديد لفريق المعرض
      */
     public function store(StoreVendorRoleRequest $request): JsonResponse

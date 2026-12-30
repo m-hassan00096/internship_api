@@ -83,6 +83,31 @@ class ClientRoomService
     }
 
     /**
+     * Retrieve sidebar filter options with published room counts.
+     *
+     * @return array{
+     *     totalShowroomsCount: int,
+     *     totalRoomsCount: int,
+     *     priceRange: array{min: float, max: float},
+     *     categories: array<int, array{id: int, name: string, roomsCount: int}>,
+     *     tags: array<int, array{id: int, name: string, slug: string, roomsCount: int}>,
+     *     showrooms: array<int, array{id: int, name: string, roomsCount: int}>,
+     *     cities: array<int, string>,
+     *     areas: array<int, string>,
+     *     availabilityStatuses: array<int, array{value: int, name: string, label: string, roomsCount: int}>
+     * }
+     */
+    public function getCatalogFilters(): array
+    {
+        $filters = $this->buildCatalogFilterOptions();
+
+        return [
+            'totalShowroomsCount' => count($filters['showrooms']),
+            ...$filters,
+        ];
+    }
+
+    /**
      * List published rooms with sidebar filter counts, keyword/price/location/tag/material filters, and sorting.
      *
      * @param  array<string, mixed>  $filters

@@ -15,47 +15,20 @@ class ClientComparisonTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_compare_requires_room_ids_and_rejects_different_categories(): void
+    public function test_unauthenticated_and_non_client_users_cannot_access_compare_endpoints(): void
     {
-        $this->getJson(route('client.rooms.compare'))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['roomIds']);
-
-        $bedrooms = Category::factory()->create([
-            'name' => ['ar' => 'غرف نوم', 'en' => 'Bedrooms'],
-            'slug' => 'bedrooms-cmp',
-            'is_active' => true,
-        ]);
-        $kids = Category::factory()->create([
-            'name' => ['ar' => 'غرف أطفال', 'en' => 'Kids Rooms'],
-            'slug' => 'kids-cmp',
-            'is_active' => true,
-        ]);
-
-        $showroom = Showroom::factory()->create();
-        $bedroom = Room::factory()->published()->create([
-            'showrooms_id' => $showroom->id,
-            'category_id' => $bedrooms->id,
-        ]);
-        $kidsRoom = Room::factory()->published()->create([
-            'showrooms_id' => $showroom->id,
-            'category_id' => $kids->id,
-        ]);
-
-        $this->withHeader('Accept-Language', 'ar')
-            ->getJson(route('client.rooms.compare', ['roomIds' => [$bedroom->id, $kidsRoom->id]]))
-            ->assertStatus(422)
-            ->assertJsonPath('success', false);
-    }
-
-    public function test_guest_and_non_client_cannot_mutate_saved_comparison_endpoints(): void
-    {
+        $this->getJson(route('client.rooms.compare'))->assertUnauthorized();
         $this->postJson(route('client.comparisons.store', 1))->assertUnauthorized();
         $this->putJson(route('client.comparisons.sync'), ['roomIds' => [1]])->assertUnauthorized();
         $this->deleteJson(route('client.comparisons.destroy', 1))->assertUnauthorized();
         $this->deleteJson(route('client.comparisons.clear'))->assertUnauthorized();
 
         $vendor = User::factory()->create(['role' => UserScope::VENDOR]);
+
+        $this->actingAs($vendor, 'web')
+            ->getJson(route('client.rooms.compare'))
+            ->assertForbidden()
+            ->assertJsonPath('success', false);
 
         $this->actingAs($vendor, 'web')
             ->postJson(route('client.comparisons.store', 1))
@@ -174,12 +147,6 @@ class ClientComparisonTest extends TestCase
             ->assertJsonPath('data.0.id', $room1->id)
             ->assertJsonPath('data.1.id', $room3->id)
             ->assertJsonPath('data.2.id', $room4->id);
-
-        // Explicit roomIds still validates bounds even when authenticated
-        $this->actingAs($client, 'web')
-            ->getJson(route('client.rooms.compare', ['roomIds' => [$room1->id]]))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['roomIds']);
 
         // Clear all comparisons
         $this->actingAs($client, 'web')

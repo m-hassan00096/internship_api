@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ContractStatus;
 use App\Enums\DiscountType;
 use App\Enums\PackageStatus;
 use App\Enums\PromotionStatus;
@@ -27,6 +28,7 @@ use App\Models\RoomComponentAttribute;
 use App\Models\RoomImage;
 use App\Models\Showroom;
 use App\Models\ShowroomBranch;
+use App\Models\ShowroomContract;
 use App\Models\ShowroomVerification;
 use App\Models\Tag;
 use App\Models\User;
@@ -182,6 +184,58 @@ class ClientPortalDemoSeeder extends Seeder
                 'total_amount' => 6000.00,
                 'start_at' => now()->subMonth(),
                 'end_at' => now()->addMonths(11),
+            ]
+        );
+
+        ShowroomContract::firstOrCreate(
+            ['contract_number' => 'CNT-DEMO-TRK-2025'],
+            [
+                'showrooms_id' => $track->id,
+                'started_at' => now()->subYear()->subDay()->toDateString(),
+                'end_at' => now()->subDay()->toDateString(),
+                'amount' => 12000.00,
+                'max_rooms' => 15,
+                'max_packages' => 5,
+                'status' => ContractStatus::EXPIRED,
+            ]
+        );
+
+        ShowroomContract::firstOrCreate(
+            ['contract_number' => 'CNT-DEMO-TRK-2026'],
+            [
+                'showrooms_id' => $track->id,
+                'started_at' => now()->toDateString(),
+                'end_at' => now()->addYear()->toDateString(),
+                'amount' => 18000.00,
+                'max_rooms' => 30,
+                'max_packages' => 10,
+                'status' => ContractStatus::ACTIVE,
+            ]
+        );
+
+        ShowroomContract::firstOrCreate(
+            ['contract_number' => 'CNT-DEMO-NRH-2025'],
+            [
+                'showrooms_id' => $norhan->id,
+                'started_at' => now()->subYear()->subDay()->toDateString(),
+                'end_at' => now()->subDay()->toDateString(),
+                'amount' => 10000.00,
+                'max_rooms' => 10,
+                'max_packages' => 4,
+                'status' => ContractStatus::EXPIRED,
+            ]
+        );
+
+        ShowroomContract::firstOrCreate(
+            ['contract_number' => 'CNT-DEMO-NRH-2026'],
+            [
+                'showrooms_id' => $norhan->id,
+                'started_at' => now()->toDateString(),
+                'end_at' => now()->addYear()->toDateString(),
+                'amount' => 14000.00,
+                'max_rooms' => 20,
+                'max_packages' => 8,
+                'status' => ContractStatus::ACTIVE,
             ]
         );
 

@@ -6,12 +6,12 @@ use App\Enums\HttpStatusCode;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Client\ClientRoomIndexRequest;
-use App\Http\Requests\V1\Client\CompareRoomsRequest;
 use App\Http\Requests\V1\Client\StoreRoomReviewRequest;
 use App\Models\User;
 use App\Services\V1\Client\ClientComparisonService;
 use App\Services\V1\Client\ClientRoomService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class RoomController extends Controller
 {
@@ -31,22 +31,15 @@ class RoomController extends Controller
     }
 
     /**
-     * Side-by-side comparison for selected rooms, or saved comparison rooms for authenticated clients.
+     * Side-by-side comparison for the authenticated client's saved comparison rooms.
      */
-    public function compare(CompareRoomsRequest $request): JsonResponse
+    public function compare(Request $request): JsonResponse
     {
-        $validated = $request->validated();
-
-        if (! empty($validated['roomIds'])) {
-            return ApiResponse::success(
-                $this->roomService->compareRooms($validated['roomIds'])
-            );
-        }
-
-        $client = $request->authenticatedClient();
+        /** @var User $client */
+        $client = $request->user();
 
         return ApiResponse::success(
-            $client !== null ? $this->comparisonService->getSavedComparisonItems($client) : []
+            $this->comparisonService->getSavedComparisonItems($client)
         );
     }
 

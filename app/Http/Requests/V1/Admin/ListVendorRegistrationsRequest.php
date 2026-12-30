@@ -26,8 +26,13 @@ class ListVendorRegistrationsRequest extends FormRequest
     {
         return [
             'status' => ['nullable', 'integer', Rule::in(array_column(RegistrationStatus::cases(), 'value'))],
+            'businessTypeId' => ['nullable', 'integer', 'exists:business_types,id'],
+            'dateFrom' => ['nullable', 'date'],
+            'dateTo' => ['nullable', 'date', 'after_or_equal:dateFrom'],
+            'sortBy' => ['nullable', 'string', 'in:latest,oldest'],
             'search' => ['nullable', 'string', 'max:255'],
             'perPage' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ];
     }
 

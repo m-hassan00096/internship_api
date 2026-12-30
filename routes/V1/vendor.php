@@ -2,6 +2,7 @@
 
 use App\Enums\UserScope;
 use App\Http\Controllers\Api\V1\ResetPassword\PasswordResetController;
+use App\Http\Controllers\Api\V1\Vendor\AnalyticsController;
 use App\Http\Controllers\Api\V1\Vendor\BusinessTypeController;
 use App\Http\Controllers\Api\V1\Vendor\CategoryController;
 use App\Http\Controllers\Api\V1\Vendor\DashboardController;
@@ -66,12 +67,17 @@ Route::prefix('vendor')->group(function (): void {
         ->name('vendor.dashboard');
 
     Route::middleware(['auth:web', 'scope:vendor'])
+        ->get('/analytics', AnalyticsController::class)
+        ->name('vendor.analytics');
+
+    Route::middleware(['auth:web', 'scope:vendor'])
         ->prefix('showroom')
         ->name('vendor.showroom.')
         ->group(function (): void {
             Route::get('/', [ShowroomController::class, 'show'])->name('show');
             Route::match(['put', 'post'], '/update', [ShowroomController::class, 'update'])->name('update');
             Route::get('/contract', [ShowroomController::class, 'contract'])->name('contract');
+            Route::get('/contracts', [ShowroomController::class, 'contracts'])->name('contracts');
             Route::get('/verification', [ShowroomController::class, 'verification'])->name('verification');
             Route::post('/verification', [ShowroomController::class, 'applyVerification'])->name('verification.apply');
             Route::get('/branches', [ShowroomController::class, 'branches'])->name('branches');
@@ -153,6 +159,7 @@ Route::prefix('vendor')->group(function (): void {
                 ->name('vendor.roles.')
                 ->group(function (): void {
                     Route::get('/', [VendorRoleController::class, 'index'])->name('index');
+                    Route::get('/permissions', [VendorRoleController::class, 'permissions'])->name('permissions');
                     Route::post('/', [VendorRoleController::class, 'store'])->name('store');
                     Route::put('/{role}', [VendorRoleController::class, 'update'])->name('update');
                     Route::delete('/{role}', [VendorRoleController::class, 'destroy'])->name('destroy');

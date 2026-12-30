@@ -49,11 +49,25 @@ class AdminDashboardService
      * @param  array<string, mixed>  $filters
      * @return array{0: Carbon, 1: Carbon, 2: Carbon, 3: Carbon, 4: string}
      */
-    private function resolveDateRanges(array $filters): array
+    public function resolveDateRanges(array $filters): array
     {
         $period = $filters['period'] ?? 'this_month';
 
         switch ($period) {
+            case 'today':
+                $startDate = Carbon::now()->startOfDay();
+                $endDate = Carbon::now()->endOfDay();
+                $prevStartDate = Carbon::yesterday()->startOfDay();
+                $prevEndDate = Carbon::yesterday()->endOfDay();
+                break;
+
+            case 'last_7_days':
+                $startDate = Carbon::now()->subDays(6)->startOfDay();
+                $endDate = Carbon::now()->endOfDay();
+                $prevStartDate = Carbon::now()->subDays(13)->startOfDay();
+                $prevEndDate = Carbon::now()->subDays(7)->endOfDay();
+                break;
+
             case 'last_3_months':
                 $startDate = Carbon::now()->subMonths(2)->startOfMonth();
                 $endDate = Carbon::now()->endOfMonth();

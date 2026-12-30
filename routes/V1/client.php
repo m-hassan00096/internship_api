@@ -30,7 +30,9 @@ Route::prefix('client')->group(function (): void {
 
     Route::prefix('rooms')->name('client.rooms.')->group(function (): void {
         Route::get('/', [RoomController::class, 'index'])->name('index');
-        Route::get('/compare', [RoomController::class, 'compare'])->name('compare');
+        Route::get('/compare', [RoomController::class, 'compare'])
+            ->middleware(['auth:web,sanctum', 'scope:client'])
+            ->name('compare');
         Route::get('/{room}', [RoomController::class, 'show'])
             ->whereNumber('room')
             ->name('show');

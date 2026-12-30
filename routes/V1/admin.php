@@ -2,8 +2,10 @@
 
 use App\Enums\UserScope;
 use App\Http\Controllers\Api\V1\Admin\AdminRolePermissionController;
+use App\Http\Controllers\Api\V1\Admin\AnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController;
+use App\Http\Controllers\Api\V1\Admin\CommercialAccountController;
 use App\Http\Controllers\Api\V1\Admin\ContactInfoController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\FaqController;
@@ -57,6 +59,24 @@ Route::prefix('admin')->group(function (): void {
         ->middleware(['auth:web', 'scope:admin'])
         ->name('admin.dashboard');
 
+    Route::prefix('analytics')
+        ->middleware(['auth:web', 'scope:admin'])
+        ->name('admin.analytics.')
+        ->group(function (): void {
+            Route::get('/', [AnalyticsController::class, 'index'])->name('index');
+            Route::get('/export', [AnalyticsController::class, 'export'])->name('export');
+        });
+
+    Route::prefix('commercial-accounts')
+        ->middleware(['auth:web', 'scope:admin'])
+        ->name('admin.commercial-accounts.')
+        ->group(function (): void {
+            Route::get('/', [CommercialAccountController::class, 'index'])
+                ->middleware('role_or_permission:Super Admin|view showrooms|manage showroom contracts')
+                ->name('index');
+            Route::patch('/{id}/limits', [CommercialAccountController::class, 'updateLimits'])->whereNumber('id')->name('limits.update');
+        });
+
     Route::prefix('vendor-registrations')
         ->middleware(['auth:web', 'scope:admin'])
         ->name('admin.vendor-registrations.')
@@ -75,6 +95,9 @@ Route::prefix('admin')->group(function (): void {
 
             Route::post('/{id}/reject', [VendorRegistrationController::class, 'reject'])
                 ->name('reject');
+
+            Route::post('/{id}/setup', [VendorRegistrationController::class, 'setup'])
+                ->name('setup');
         });
 
     Route::prefix('showrooms')
@@ -146,6 +169,9 @@ Route::prefix('admin')->group(function (): void {
             Route::get('/', [UserController::class, 'index'])->name('index');
             Route::get('/{id}', [UserController::class, 'show'])->whereNumber('id')->name('show');
             Route::patch('/{id}/status', [UserController::class, 'updateStatus'])->whereNumber('id')->name('update-status');
+            Route::delete('/{id}', [UserController::class, 'destroy'])
+                ->middleware('role_or_permission:Super Admin|manage app users|delete users')
+                ->whereNumber('id')->name('destroy');
         });
 
     Route::prefix('categories')

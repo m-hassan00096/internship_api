@@ -48,4 +48,17 @@ class UserController extends Controller
             __('admin/user.messages.status_updated')
         );
     }
+
+    /**
+     * Delete the specified client user account.
+     */
+    public function destroy(int|string $id): JsonResponse
+    {
+        $this->userService->deleteUser($id);
+
+        return ApiResponse::success(
+            null,
+            __('admin/user.messages.client_deleted')
+        );
+    }
 }

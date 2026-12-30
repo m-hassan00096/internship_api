@@ -32,7 +32,7 @@ class GetDashboardRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'period' => ['nullable', 'string', 'in:this_month,last_3_months,this_year,custom'],
+            'period' => ['nullable', 'string', 'in:today,last_7_days,this_month,last_3_months,this_year,custom'],
             'startDate' => ['nullable', 'required_if:period,custom', 'date'],
             'endDate' => ['nullable', 'required_if:period,custom', 'date', 'after_or_equal:startDate'],
         ];

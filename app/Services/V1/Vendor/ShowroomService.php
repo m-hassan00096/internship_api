@@ -2,6 +2,7 @@
 
 namespace App\Services\V1\Vendor;
 
+use App\Enums\UserScope;
 use App\Enums\VerificationStatus;
 use App\Exceptions\ShowroomActionException;
 use App\Exceptions\ShowroomVerificationException;
@@ -108,6 +109,67 @@ class ShowroomService
         $contract->setRelation('showroom', $showroom);
 
         return $contract;
+    }
+
+    /**
+     * جلب بيانات العقد الحالي، نسب الاستخدام التفصيلية، التوثيق، وسجل العقود السابقة
+     *
+     * @return array<string, mixed>
+     */
+    public function getContractAndUsageOverview(User $user): array
+    {
+        $showroom = $this->getShowroom($user)->loadCount(['rooms', 'packages']);
+
+        $contracts = $showroom->contracts()
+            ->orderByDesc('started_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $activeContract = $showroom->activeContract()->first() ?? $contracts->first();
+        if ($activeContract) {
+            $activeContract->setRelation('showroom', $showroom);
+        }
+
+        $usedRooms = (int) ($showroom->rooms_count ?? 0);
+        $usedPackages = (int) ($showroom->packages_count ?? 0);
+        $maxRooms = (int) ($activeContract?->max_rooms ?? 0);
+        $maxPackages = (int) ($activeContract?->max_packages ?? 0);
+
+        $ownerId = (int) ($user->manager_id ?? $user->id);
+        $teamUsed = User::query()
+            ->where('role', UserScope::VENDOR)
+            ->where(function ($q) use ($ownerId): void {
+                $q->where('id', $ownerId)->orWhere('manager_id', $ownerId);
+            })
+            ->count();
+
+        $verification = $this->getVerificationOverview($user);
+
+        return [
+            'activeContract' => $activeContract,
+            'usage' => [
+                'rooms' => [
+                    'used' => $usedRooms,
+                    'max' => $maxRooms,
+                    'remaining' => max(0, $maxRooms - $usedRooms),
+                    'percentage' => $maxRooms > 0 ? round(($usedRooms / $maxRooms) * 100, 1) : 0.0,
+                ],
+                'packages' => [
+                    'used' => $usedPackages,
+                    'max' => $maxPackages,
+                    'remaining' => max(0, $maxPackages - $usedPackages),
+                    'percentage' => $maxPackages > 0 ? round(($usedPackages / $maxPackages) * 100, 1) : 0.0,
+                ],
+                'teamMembers' => [
+                    'used' => $teamUsed,
+                    'max' => 10,
+                    'remaining' => max(0, 10 - $teamUsed),
+                    'percentage' => round(($teamUsed / 10) * 100, 1),
+                ],
+            ],
+            'verification' => $verification,
+            'history' => $contracts,
+        ];
     }
 
     /**

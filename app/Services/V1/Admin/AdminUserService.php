@@ -111,4 +111,15 @@ class AdminUserService
 
         return $user;
     }
+
+    /**
+     * Soft-delete a client user account and revoke all active tokens.
+     */
+    public function deleteUser(int|string $id): void
+    {
+        $user = User::where('role', UserScope::CLIENT)->findOrFail($id);
+
+        $user->tokens()->delete();
+        $user->delete();
+    }
 }
