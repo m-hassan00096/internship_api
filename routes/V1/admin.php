@@ -71,7 +71,9 @@ Route::prefix('admin')->group(function (): void {
         ->middleware(['auth:web', 'scope:admin'])
         ->name('admin.commercial-accounts.')
         ->group(function (): void {
-            Route::get('/', [CommercialAccountController::class, 'index'])->name('index');
+            Route::get('/', [CommercialAccountController::class, 'index'])
+                ->middleware('role_or_permission:Super Admin|view showrooms|manage showroom contracts')
+                ->name('index');
             Route::patch('/{id}/limits', [CommercialAccountController::class, 'updateLimits'])->whereNumber('id')->name('limits.update');
         });
 
@@ -167,7 +169,9 @@ Route::prefix('admin')->group(function (): void {
             Route::get('/', [UserController::class, 'index'])->name('index');
             Route::get('/{id}', [UserController::class, 'show'])->whereNumber('id')->name('show');
             Route::patch('/{id}/status', [UserController::class, 'updateStatus'])->whereNumber('id')->name('update-status');
-            Route::delete('/{id}', [UserController::class, 'destroy'])->whereNumber('id')->name('destroy');
+            Route::delete('/{id}', [UserController::class, 'destroy'])
+                ->middleware('role_or_permission:Super Admin|manage app users|delete users')
+                ->whereNumber('id')->name('destroy');
         });
 
     Route::prefix('categories')
